@@ -630,7 +630,6 @@ export interface AppSettings {
   defaultOveragePctRaw: number;
   defaultOveragePctComponent: number;
   defaultCurrency: string;
-  lastImportDir?: string;
   defaultEmailLanguage: Lang;
   // Recipient of the "prepare for day X" pick-list mail sent from a shortage
   // report. Local to this machine like the rest of the settings.

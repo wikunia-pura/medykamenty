@@ -67,12 +67,13 @@ export interface ElectronAPI {
   ): Promise<RawMaterial>;
   deleteRawMaterial(id: string): Promise<{ ok: boolean; blockedBy?: string[] }>;
   duplicateRawMaterial(id: string): Promise<RawMaterial>;
+  // File-dialog flows resolve { ok: false } when the user cancels the dialog
+  // and reject (throw) when the work itself fails, like every other call.
   importRawMaterialsXlsx(mode: RawMaterialsImportMode): Promise<{
     ok: boolean;
     summary?: RawMaterialsImportSummary;
-    error?: string;
   }>;
-  analyzeRawStock(): Promise<{ ok: boolean; analysis?: RawStockAnalysis; error?: string }>;
+  analyzeRawStock(): Promise<{ ok: boolean; analysis?: RawStockAnalysis }>;
   commitRawStock(args: {
     sourceFile: string;
     analysis: RawStockAnalysis;
@@ -96,12 +97,10 @@ export interface ElectronAPI {
   importComponentsXlsx(mode: RawMaterialsImportMode): Promise<{
     ok: boolean;
     summary?: ComponentsImportSummary;
-    error?: string;
   }>;
   analyzeMagazynStock(section: ComponentSection): Promise<{
     ok: boolean;
     analysis?: MagazynStockAnalysis;
-    error?: string;
   }>;
   commitMagazynStock(args: {
     sourceFile: string;
@@ -119,13 +118,13 @@ export interface ElectronAPI {
   duplicateProduct(id: string): Promise<Product>;
   analyzeRecipesXlsx(
     mode: RecipeImportMode,
-  ): Promise<{ ok: boolean; analysis?: RecipeImportAnalysis; error?: string }>;
+  ): Promise<{ ok: boolean; analysis?: RecipeImportAnalysis }>;
   commitRecipesXlsx(
     filePath: string,
     mode: RecipeImportMode,
     resolutions: RecipeImportResolutions,
-  ): Promise<{ ok: boolean; summary?: RecipeImportSummary; error?: string }>;
-  exportRecipesXlsx(): Promise<{ ok: boolean; path?: string; error?: string }>;
+  ): Promise<{ ok: true; summary: RecipeImportSummary }>;
+  exportRecipesXlsx(): Promise<{ ok: boolean; path?: string }>;
 
   // Stock
   selectStockFiles(): Promise<{ rawPath?: string; componentPath?: string }>;
@@ -174,18 +173,19 @@ export interface ElectronAPI {
     limit?: number,
   ): Promise<MatchSuggestion[][]>;
   importStockFromBsx(): Promise<ImportSummary>;
-  loadBsxPrices(snapshotIds: { raw?: string; component?: string }): Promise<
-    { ok: true; raw: number; component: number } | { ok: false; error: string }
-  >;
+  loadBsxPrices(snapshotIds: {
+    raw?: string;
+    component?: string;
+  }): Promise<{ ok: true; raw: number; component: number }>;
 
   // BSX integration
-  testBsxConnection(): Promise<{ ok: true } | { ok: false; error: string }>;
+  testBsxConnection(): Promise<{ ok: true }>;
   setBsxPassword(password: string): Promise<{ ok: boolean }>;
   clearBsxPassword(): Promise<{ ok: boolean }>;
-  listBsxWarehouses(): Promise<
-    | { ok: true; warehouses: { id: number; title: string; symbol?: string; ownerName?: string }[] }
-    | { ok: false; error: string }
-  >;
+  listBsxWarehouses(): Promise<{
+    ok: true;
+    warehouses: { id: number; title: string; symbol?: string; ownerName?: string }[];
+  }>;
 
   // Catalog aliases (smart fuzzy mappings)
   listRawMaterialAliases(): Promise<CatalogAlias[]>;
@@ -345,7 +345,7 @@ export interface ElectronAPI {
   exportBackup(): Promise<{ ok: boolean; path?: string }>;
   importBackup(
     mode: 'merge' | 'replace',
-  ): Promise<{ ok: boolean; applied?: number; error?: string }>;
+  ): Promise<{ ok: boolean; applied?: number }>;
   backupGetStatus(): Promise<{
     folder: string;
     lastAutoBackup: string | null;

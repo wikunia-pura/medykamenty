@@ -545,12 +545,8 @@ const Products: React.FC = () => {
         analysis.mode,
         resolutions,
       );
-      if (res.ok && res.summary) {
-        setRecipeImportSummary(res.summary);
-        await reload();
-      } else if (res.error) {
-        setError(`${t.recipesImportFailed}: ${res.error}`);
-      }
+      setRecipeImportSummary(res.summary);
+      await reload();
     } catch (err) {
       setError(`${t.recipesImportFailed}: ${(err as Error).message}`);
     } finally {
@@ -572,10 +568,9 @@ const Products: React.FC = () => {
     setLoaderMessage(t.recipeUnresolvedAnalyzing);
     try {
       const res = await window.electronAPI.analyzeRecipesXlsx(mode);
-      // User cancelling the OS file picker returns ok:false with no error.
+      // ok:false = the user cancelled the file picker; failures throw.
       if (!res.ok || !res.analysis) {
         setRecipeImportMode(null);
-        if (res.error) setError(`${t.recipesImportFailed}: ${res.error}`);
         return;
       }
       const analysis = res.analysis;
@@ -631,11 +626,7 @@ const Products: React.FC = () => {
     setLoaderMessage(t.loaderExporting);
     try {
       const res = await window.electronAPI.exportRecipesXlsx();
-      if (res.ok && res.path) {
-        setInfo(`${t.recipesExportSuccess}: ${res.path}`);
-      } else if (res.error) {
-        setError(`${t.recipesExportFailed}: ${res.error}`);
-      }
+      if (res.ok && res.path) setInfo(`${t.recipesExportSuccess}: ${res.path}`);
     } catch (err) {
       setError(`${t.recipesExportFailed}: ${(err as Error).message}`);
     } finally {

@@ -690,14 +690,11 @@ const RawMaterials: React.FC = () => {
     setLoaderMessage(t.loaderImporting);
     try {
       const res = await window.electronAPI.importRawMaterialsXlsx(mode);
-      // User canceling the OS file picker returns ok:false with no error.
+      // ok:false = the user cancelled the file picker; failures throw.
+      setXlsxImportMode(null);
       if (res.ok && res.summary) {
         setXlsxSummary(res.summary);
-        setXlsxImportMode(null);
         await reload();
-      } else {
-        setXlsxImportMode(null);
-        if (res.error) setError(`${t.rawMaterialsImportFailed}: ${res.error}`);
       }
     } catch (err) {
       setError(`${t.rawMaterialsImportFailed}: ${(err as Error).message}`);
@@ -767,10 +764,8 @@ const RawMaterials: React.FC = () => {
     let analysis: RawStockAnalysis | null = null;
     try {
       const res = await window.electronAPI.analyzeRawStock();
-      if (!res.ok) {
-        if (res.error) setError(`${t.rawStockImportFailed}: ${res.error}`);
-        return;
-      }
+      // ok:false = the user cancelled the file picker; failures throw.
+      if (!res.ok) return;
       analysis = res.analysis ?? null;
     } catch (err) {
       setError(`${t.rawStockImportFailed}: ${(err as Error).message}`);

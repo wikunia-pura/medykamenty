@@ -212,8 +212,6 @@ const BackupSection: React.FC = () => {
       if (r.ok) {
         setMessage(t.backupImported.replace('{applied}', String(r.applied ?? 0)));
         await loadStatus();
-      } else if (r.error) {
-        setMessage(`${t.backupError}: ${r.error}`);
       }
     } catch (error) {
       setMessage(`${t.backupError}: ${(error as Error).message}`);
@@ -357,9 +355,8 @@ const BsxSection: React.FC<BsxSectionProps> = ({ settings, onPatch }) => {
     setTestBusy(true);
     setTestResult(null);
     try {
-      const r = await window.electronAPI.testBsxConnection();
-      if (r.ok) setTestResult({ ok: true, message: t.bsxConnectionOk });
-      else setTestResult({ ok: false, message: `${t.bsxConnectionFailed}: ${r.error}` });
+      await window.electronAPI.testBsxConnection();
+      setTestResult({ ok: true, message: t.bsxConnectionOk });
     } catch (err) {
       setTestResult({ ok: false, message: `${t.bsxConnectionFailed}: ${errorMessage(err)}` });
     } finally {
@@ -372,11 +369,7 @@ const BsxSection: React.FC<BsxSectionProps> = ({ settings, onPatch }) => {
     setWarehousesError(null);
     try {
       const r = await window.electronAPI.listBsxWarehouses();
-      if (r.ok) setWarehouses(r.warehouses);
-      else {
-        setWarehouses(null);
-        setWarehousesError(r.error);
-      }
+      setWarehouses(r.warehouses);
     } catch (err) {
       setWarehouses(null);
       setWarehousesError(errorMessage(err));

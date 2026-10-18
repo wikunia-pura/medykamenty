@@ -156,135 +156,147 @@ const CH = {
   MIGRATION_RUN: 'migration:run',
 } as const;
 
+// IPC error contract: a failed call rejects with the main process's own
+// message. Electron wraps it as "Error invoking remote method '<channel>':
+// Error: <message>", which every view would otherwise show verbatim.
+// (A resolved { ok: false } only ever means the user cancelled a dialog.)
+const REMOTE_ERROR_PREFIX = /^Error invoking remote method '[^']*': (?:\w*Error: )?/;
+
+const invoke = (channel: string, ...args: unknown[]): Promise<any> =>
+  ipcRenderer.invoke(channel, ...args).catch((err: unknown) => {
+    if (err instanceof Error) err.message = err.message.replace(REMOTE_ERROR_PREFIX, '');
+    throw err;
+  });
+
 contextBridge.exposeInMainWorld('electronAPI', {
   // Suppliers
-  listSuppliers: () => ipcRenderer.invoke(CH.SUPPLIERS_LIST),
-  getSupplier: (id: string) => ipcRenderer.invoke(CH.SUPPLIERS_GET, id),
-  createSupplier: (input: any) => ipcRenderer.invoke(CH.SUPPLIERS_CREATE, input),
-  updateSupplier: (id: string, patch: any) => ipcRenderer.invoke(CH.SUPPLIERS_UPDATE, id, patch),
-  deleteSupplier: (id: string) => ipcRenderer.invoke(CH.SUPPLIERS_DELETE, id),
-  duplicateSupplier: (id: string) => ipcRenderer.invoke(CH.SUPPLIERS_DUPLICATE, id),
+  listSuppliers: () => invoke(CH.SUPPLIERS_LIST),
+  getSupplier: (id: string) => invoke(CH.SUPPLIERS_GET, id),
+  createSupplier: (input: any) => invoke(CH.SUPPLIERS_CREATE, input),
+  updateSupplier: (id: string, patch: any) => invoke(CH.SUPPLIERS_UPDATE, id, patch),
+  deleteSupplier: (id: string) => invoke(CH.SUPPLIERS_DELETE, id),
+  duplicateSupplier: (id: string) => invoke(CH.SUPPLIERS_DUPLICATE, id),
 
   // Raw materials
-  listRawMaterials: () => ipcRenderer.invoke(CH.RAW_LIST),
-  getRawMaterial: (id: string) => ipcRenderer.invoke(CH.RAW_GET, id),
-  createRawMaterial: (input: any) => ipcRenderer.invoke(CH.RAW_CREATE, input),
+  listRawMaterials: () => invoke(CH.RAW_LIST),
+  getRawMaterial: (id: string) => invoke(CH.RAW_GET, id),
+  createRawMaterial: (input: any) => invoke(CH.RAW_CREATE, input),
   updateRawMaterial: (id: string, patch: any, opts?: any) =>
-    ipcRenderer.invoke(CH.RAW_UPDATE, id, patch, opts),
-  deleteRawMaterial: (id: string) => ipcRenderer.invoke(CH.RAW_DELETE, id),
-  duplicateRawMaterial: (id: string) => ipcRenderer.invoke(CH.RAW_DUPLICATE, id),
+    invoke(CH.RAW_UPDATE, id, patch, opts),
+  deleteRawMaterial: (id: string) => invoke(CH.RAW_DELETE, id),
+  duplicateRawMaterial: (id: string) => invoke(CH.RAW_DUPLICATE, id),
   importRawMaterialsXlsx: (mode: 'merge' | 'overwrite') =>
-    ipcRenderer.invoke(CH.RAW_XLSX_IMPORT, mode),
-  analyzeRawStock: () => ipcRenderer.invoke(CH.RAW_MAGAZYN_STOCK_ANALYZE),
+    invoke(CH.RAW_XLSX_IMPORT, mode),
+  analyzeRawStock: () => invoke(CH.RAW_MAGAZYN_STOCK_ANALYZE),
   commitRawStock: (args: {
     sourceFile: string;
     analysis: any;
     decisions: any[];
     createItems?: any[];
-  }) => ipcRenderer.invoke(CH.RAW_MAGAZYN_STOCK_COMMIT, args),
+  }) => invoke(CH.RAW_MAGAZYN_STOCK_COMMIT, args),
 
   // Components
-  listComponents: () => ipcRenderer.invoke(CH.COMP_LIST),
-  getComponent: (id: string) => ipcRenderer.invoke(CH.COMP_GET, id),
-  createComponent: (input: any) => ipcRenderer.invoke(CH.COMP_CREATE, input),
+  listComponents: () => invoke(CH.COMP_LIST),
+  getComponent: (id: string) => invoke(CH.COMP_GET, id),
+  createComponent: (input: any) => invoke(CH.COMP_CREATE, input),
   updateComponent: (id: string, patch: any, opts?: any) =>
-    ipcRenderer.invoke(CH.COMP_UPDATE, id, patch, opts),
-  deleteComponent: (id: string) => ipcRenderer.invoke(CH.COMP_DELETE, id),
-  duplicateComponent: (id: string) => ipcRenderer.invoke(CH.COMP_DUPLICATE, id),
+    invoke(CH.COMP_UPDATE, id, patch, opts),
+  deleteComponent: (id: string) => invoke(CH.COMP_DELETE, id),
+  duplicateComponent: (id: string) => invoke(CH.COMP_DUPLICATE, id),
   importComponentsXlsx: (mode: 'merge' | 'overwrite') =>
-    ipcRenderer.invoke(CH.COMP_XLSX_IMPORT, mode),
+    invoke(CH.COMP_XLSX_IMPORT, mode),
   analyzeMagazynStock: (section: 'primary' | 'secondary') =>
-    ipcRenderer.invoke(CH.COMP_MAGAZYN_STOCK_ANALYZE, section),
+    invoke(CH.COMP_MAGAZYN_STOCK_ANALYZE, section),
   commitMagazynStock: (args: {
     sourceFile: string;
     section: 'primary' | 'secondary';
     decisions: any[];
     createItems?: any[];
-  }) => ipcRenderer.invoke(CH.COMP_MAGAZYN_STOCK_COMMIT, args),
+  }) => invoke(CH.COMP_MAGAZYN_STOCK_COMMIT, args),
 
   // Products
-  listProducts: () => ipcRenderer.invoke(CH.PRODUCTS_LIST),
-  getProduct: (id: string) => ipcRenderer.invoke(CH.PRODUCTS_GET, id),
-  createProduct: (input: any) => ipcRenderer.invoke(CH.PRODUCTS_CREATE, input),
-  updateProduct: (id: string, patch: any) => ipcRenderer.invoke(CH.PRODUCTS_UPDATE, id, patch),
-  deleteProduct: (id: string) => ipcRenderer.invoke(CH.PRODUCTS_DELETE, id),
-  duplicateProduct: (id: string) => ipcRenderer.invoke(CH.PRODUCTS_DUPLICATE, id),
+  listProducts: () => invoke(CH.PRODUCTS_LIST),
+  getProduct: (id: string) => invoke(CH.PRODUCTS_GET, id),
+  createProduct: (input: any) => invoke(CH.PRODUCTS_CREATE, input),
+  updateProduct: (id: string, patch: any) => invoke(CH.PRODUCTS_UPDATE, id, patch),
+  deleteProduct: (id: string) => invoke(CH.PRODUCTS_DELETE, id),
+  duplicateProduct: (id: string) => invoke(CH.PRODUCTS_DUPLICATE, id),
   analyzeRecipesXlsx: (mode: 'merge' | 'overwrite') =>
-    ipcRenderer.invoke(CH.PRODUCTS_RECIPES_XLSX_ANALYZE, mode),
+    invoke(CH.PRODUCTS_RECIPES_XLSX_ANALYZE, mode),
   commitRecipesXlsx: (
     filePath: string,
     mode: 'merge' | 'overwrite',
     resolutions: unknown,
   ) =>
-    ipcRenderer.invoke(CH.PRODUCTS_RECIPES_XLSX_COMMIT, {
+    invoke(CH.PRODUCTS_RECIPES_XLSX_COMMIT, {
       filePath,
       mode,
       resolutions,
     }),
-  exportRecipesXlsx: () => ipcRenderer.invoke(CH.PRODUCTS_RECIPES_XLSX_EXPORT),
+  exportRecipesXlsx: () => invoke(CH.PRODUCTS_RECIPES_XLSX_EXPORT),
 
   // Stock
-  selectStockFiles: () => ipcRenderer.invoke(CH.STOCK_SELECT_FILES),
+  selectStockFiles: () => invoke(CH.STOCK_SELECT_FILES),
   importStock: (args: { rawPath?: string; componentPath?: string }) =>
-    ipcRenderer.invoke(CH.STOCK_IMPORT, args),
-  listStockSnapshots: () => ipcRenderer.invoke(CH.STOCK_LIST_SNAPSHOTS),
-  getCurrentStock: () => ipcRenderer.invoke(CH.STOCK_GET_CURRENT),
+    invoke(CH.STOCK_IMPORT, args),
+  listStockSnapshots: () => invoke(CH.STOCK_LIST_SNAPSHOTS),
+  getCurrentStock: () => invoke(CH.STOCK_GET_CURRENT),
   resolveStockMatch: (
     snapshotId: string,
     rowKey: string,
     targetKind: 'raw' | 'component',
     targetId: string,
-  ) => ipcRenderer.invoke(CH.STOCK_RESOLVE_MATCH, snapshotId, rowKey, targetKind, targetId),
+  ) => invoke(CH.STOCK_RESOLVE_MATCH, snapshotId, rowKey, targetKind, targetId),
   resolveStockConflicts: (resolutions: any[]) =>
-    ipcRenderer.invoke(CH.STOCK_RESOLVE_CONFLICTS, resolutions),
-  syncStockCatalog: () => ipcRenderer.invoke(CH.STOCK_SYNC_CATALOG),
+    invoke(CH.STOCK_RESOLVE_CONFLICTS, resolutions),
+  syncStockCatalog: () => invoke(CH.STOCK_SYNC_CATALOG),
   setManualStock: (kind: 'raw' | 'component', itemId: string, qty: number) =>
-    ipcRenderer.invoke(CH.STOCK_SET_MANUAL, kind, itemId, qty),
+    invoke(CH.STOCK_SET_MANUAL, kind, itemId, qty),
   updateStockRow: (snapshotId: string, rowKey: string, patch: any) =>
-    ipcRenderer.invoke(CH.STOCK_UPDATE_ROW, snapshotId, rowKey, patch),
+    invoke(CH.STOCK_UPDATE_ROW, snapshotId, rowKey, patch),
   deleteStockRow: (snapshotId: string, rowKey: string) =>
-    ipcRenderer.invoke(CH.STOCK_DELETE_ROW, snapshotId, rowKey),
+    invoke(CH.STOCK_DELETE_ROW, snapshotId, rowKey),
   deleteStockSnapshot: (snapshotId: string) =>
-    ipcRenderer.invoke(CH.STOCK_DELETE_SNAPSHOT, snapshotId),
+    invoke(CH.STOCK_DELETE_SNAPSHOT, snapshotId),
   deleteStockSnapshotsByKind: (kind: 'raw' | 'component') =>
-    ipcRenderer.invoke(CH.STOCK_DELETE_KIND, kind),
+    invoke(CH.STOCK_DELETE_KIND, kind),
   suggestStockMatches: (
     kind: 'raw' | 'component',
     source: { name: string; mpFirmaSymbol?: string },
     limit?: number,
-  ) => ipcRenderer.invoke(CH.STOCK_SUGGEST_MATCHES, kind, source, limit),
+  ) => invoke(CH.STOCK_SUGGEST_MATCHES, kind, source, limit),
   suggestStockMatchesBulk: (
     kind: 'raw' | 'component',
     sources: { name: string; mpFirmaSymbol?: string }[],
     limit?: number,
-  ) => ipcRenderer.invoke(CH.STOCK_SUGGEST_MATCHES_BULK, kind, sources, limit),
-  importStockFromBsx: () => ipcRenderer.invoke(CH.STOCK_IMPORT_BSX),
+  ) => invoke(CH.STOCK_SUGGEST_MATCHES_BULK, kind, sources, limit),
+  importStockFromBsx: () => invoke(CH.STOCK_IMPORT_BSX),
   loadBsxPrices: (snapshotIds: { raw?: string; component?: string }) =>
-    ipcRenderer.invoke(CH.STOCK_LOAD_BSX_PRICES, snapshotIds),
+    invoke(CH.STOCK_LOAD_BSX_PRICES, snapshotIds),
 
   // BSX integration (warehouse system)
-  testBsxConnection: () => ipcRenderer.invoke(CH.BSX_TEST_CONNECTION),
-  setBsxPassword: (password: string) => ipcRenderer.invoke(CH.BSX_SET_PASSWORD, password),
-  clearBsxPassword: () => ipcRenderer.invoke(CH.BSX_CLEAR_PASSWORD),
-  listBsxWarehouses: () => ipcRenderer.invoke(CH.BSX_LIST_WAREHOUSES),
+  testBsxConnection: () => invoke(CH.BSX_TEST_CONNECTION),
+  setBsxPassword: (password: string) => invoke(CH.BSX_SET_PASSWORD, password),
+  clearBsxPassword: () => invoke(CH.BSX_CLEAR_PASSWORD),
+  listBsxWarehouses: () => invoke(CH.BSX_LIST_WAREHOUSES),
 
   // Catalog aliases
-  listRawMaterialAliases: () => ipcRenderer.invoke(CH.RAW_ALIAS_LIST),
+  listRawMaterialAliases: () => invoke(CH.RAW_ALIAS_LIST),
   addRawMaterialAlias: (targetId: string, alias: string) =>
-    ipcRenderer.invoke(CH.RAW_ALIAS_ADD, targetId, alias),
-  deleteRawMaterialAlias: (id: string) => ipcRenderer.invoke(CH.RAW_ALIAS_DELETE, id),
-  listComponentAliases: () => ipcRenderer.invoke(CH.COMP_ALIAS_LIST),
+    invoke(CH.RAW_ALIAS_ADD, targetId, alias),
+  deleteRawMaterialAlias: (id: string) => invoke(CH.RAW_ALIAS_DELETE, id),
+  listComponentAliases: () => invoke(CH.COMP_ALIAS_LIST),
   addComponentAlias: (targetId: string, alias: string) =>
-    ipcRenderer.invoke(CH.COMP_ALIAS_ADD, targetId, alias),
-  deleteComponentAlias: (id: string) => ipcRenderer.invoke(CH.COMP_ALIAS_DELETE, id),
+    invoke(CH.COMP_ALIAS_ADD, targetId, alias),
+  deleteComponentAlias: (id: string) => invoke(CH.COMP_ALIAS_DELETE, id),
 
   // Plans
-  listPlans: () => ipcRenderer.invoke(CH.PLAN_LIST),
-  getPlan: (id: string) => ipcRenderer.invoke(CH.PLAN_GET, id),
-  createPlan: (input: any) => ipcRenderer.invoke(CH.PLAN_CREATE, input),
-  updatePlan: (id: string, patch: any) => ipcRenderer.invoke(CH.PLAN_UPDATE, id, patch),
-  deletePlan: (id: string) => ipcRenderer.invoke(CH.PLAN_DELETE, id),
-  duplicatePlan: (id: string) => ipcRenderer.invoke(CH.PLAN_DUPLICATE, id),
+  listPlans: () => invoke(CH.PLAN_LIST),
+  getPlan: (id: string) => invoke(CH.PLAN_GET, id),
+  createPlan: (input: any) => invoke(CH.PLAN_CREATE, input),
+  updatePlan: (id: string, patch: any) => invoke(CH.PLAN_UPDATE, id, patch),
+  deletePlan: (id: string) => invoke(CH.PLAN_DELETE, id),
+  duplicatePlan: (id: string) => invoke(CH.PLAN_DUPLICATE, id),
   computeShortages: (
     planId: string,
     orderId?: string,
@@ -292,7 +304,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     acceptedDependencyIds?: string[],
     substitutions?: Record<string, string>,
   ) =>
-    ipcRenderer.invoke(
+    invoke(
       CH.PLAN_COMPUTE_SHORTAGES,
       planId,
       orderId,
@@ -300,21 +312,21 @@ contextBridge.exposeInMainWorld('electronAPI', {
       acceptedDependencyIds,
       substitutions,
     ),
-  previewExpiredForPlan: (planId: string) => ipcRenderer.invoke(CH.PLAN_PREVIEW_EXPIRED, planId),
+  previewExpiredForPlan: (planId: string) => invoke(CH.PLAN_PREVIEW_EXPIRED, planId),
   previewDependencyShortages: (planId: string, includeExpiredBatchIds?: string[]) =>
-    ipcRenderer.invoke(CH.PLAN_PREVIEW_DEPENDENCY_SHORTAGES, planId, includeExpiredBatchIds),
-  computeCost: (planId: string) => ipcRenderer.invoke(CH.PLAN_COMPUTE_COST, planId),
+    invoke(CH.PLAN_PREVIEW_DEPENDENCY_SHORTAGES, planId, includeExpiredBatchIds),
+  computeCost: (planId: string) => invoke(CH.PLAN_COMPUTE_COST, planId),
 
   // Shortage report history
-  listShortageReports: () => ipcRenderer.invoke(CH.SHORTAGE_REPORT_LIST),
-  getLatestShortageReport: () => ipcRenderer.invoke(CH.SHORTAGE_REPORT_LATEST),
-  getDashboardCounts: () => ipcRenderer.invoke(CH.DASHBOARD_COUNTS),
-  getShortageReport: (id: string) => ipcRenderer.invoke(CH.SHORTAGE_REPORT_GET, id),
-  deleteShortageReport: (id: string) => ipcRenderer.invoke(CH.SHORTAGE_REPORT_DELETE, id),
+  listShortageReports: () => invoke(CH.SHORTAGE_REPORT_LIST),
+  getLatestShortageReport: () => invoke(CH.SHORTAGE_REPORT_LATEST),
+  getDashboardCounts: () => invoke(CH.DASHBOARD_COUNTS),
+  getShortageReport: (id: string) => invoke(CH.SHORTAGE_REPORT_GET, id),
+  deleteShortageReport: (id: string) => invoke(CH.SHORTAGE_REPORT_DELETE, id),
   deleteShortageReports: (ids: string[]) =>
-    ipcRenderer.invoke(CH.SHORTAGE_REPORT_DELETE_MANY, ids),
+    invoke(CH.SHORTAGE_REPORT_DELETE_MANY, ids),
   recomputeShortageReport: (reportId: string, opts?: unknown) =>
-    ipcRenderer.invoke(CH.SHORTAGE_REPORT_RECOMPUTE, reportId, opts),
+    invoke(CH.SHORTAGE_REPORT_RECOMPUTE, reportId, opts),
   updateShortageReport: (
     id: string,
     patch: {
@@ -323,13 +335,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
       archived?: boolean;
       warehouseNotice?: { prepareFor: string; sentAt: string } | null;
     },
-  ) => ipcRenderer.invoke(CH.SHORTAGE_REPORT_UPDATE, id, patch),
+  ) => invoke(CH.SHORTAGE_REPORT_UPDATE, id, patch),
   setReportSupplierReceived: (
     reportId: string,
     supplierId: string,
     receivedAt: string | null,
   ) =>
-    ipcRenderer.invoke(
+    invoke(
       CH.SHORTAGE_REPORT_SET_SUPPLIER_RECEIVED,
       reportId,
       supplierId,
@@ -340,15 +352,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
   generateEmails: (
     reportId: string,
     opts: { language: 'pl' | 'en'; useAI: boolean; sendToAllAlternatives?: boolean },
-  ) => ipcRenderer.invoke(CH.EMAIL_BATCH_CREATE, reportId, opts),
-  listEmailBatches: () => ipcRenderer.invoke(CH.EMAIL_BATCH_LIST),
-  getEmailBatch: (id: string) => ipcRenderer.invoke(CH.EMAIL_BATCH_GET, id),
-  deleteEmailBatch: (id: string) => ipcRenderer.invoke(CH.EMAIL_BATCH_DELETE, id),
-  deleteEmailBatches: (ids: string[]) => ipcRenderer.invoke(CH.EMAIL_BATCH_DELETE_MANY, ids),
+  ) => invoke(CH.EMAIL_BATCH_CREATE, reportId, opts),
+  listEmailBatches: () => invoke(CH.EMAIL_BATCH_LIST),
+  getEmailBatch: (id: string) => invoke(CH.EMAIL_BATCH_GET, id),
+  deleteEmailBatch: (id: string) => invoke(CH.EMAIL_BATCH_DELETE, id),
+  deleteEmailBatches: (ids: string[]) => invoke(CH.EMAIL_BATCH_DELETE_MANY, ids),
   updateEmailBatch: (
     id: string,
     patch: { batchName?: string; orderId?: string | null },
-  ) => ipcRenderer.invoke(CH.EMAIL_BATCH_UPDATE, id, patch),
+  ) => invoke(CH.EMAIL_BATCH_UPDATE, id, patch),
   updateBatchEmail: (
     batchId: string,
     emailId: string,
@@ -359,46 +371,46 @@ contextBridge.exposeInMainWorld('electronAPI', {
       supplierName?: string;
       to?: string;
     },
-  ) => ipcRenderer.invoke(CH.EMAIL_BATCH_UPDATE_EMAIL, batchId, emailId, patch),
+  ) => invoke(CH.EMAIL_BATCH_UPDATE_EMAIL, batchId, emailId, patch),
   markEmailSent: (batchId: string, emailId: string, sentAt: string | null) =>
-    ipcRenderer.invoke(CH.EMAIL_BATCH_MARK_SENT, batchId, emailId, sentAt),
+    invoke(CH.EMAIL_BATCH_MARK_SENT, batchId, emailId, sentAt),
   regenerateBatchEmail: (
     batchId: string,
     emailId: string,
     opts: { language: 'pl' | 'en'; useAI: boolean },
-  ) => ipcRenderer.invoke(CH.EMAIL_BATCH_REGENERATE_EMAIL, batchId, emailId, opts),
+  ) => invoke(CH.EMAIL_BATCH_REGENERATE_EMAIL, batchId, emailId, opts),
 
   // Orders
-  listOrders: () => ipcRenderer.invoke(CH.ORDERS_LIST),
-  getOrder: (id: string) => ipcRenderer.invoke(CH.ORDERS_GET, id),
-  createOrder: (input: any) => ipcRenderer.invoke(CH.ORDERS_CREATE, input),
-  updateOrder: (id: string, patch: any) => ipcRenderer.invoke(CH.ORDERS_UPDATE, id, patch),
-  deleteOrder: (id: string) => ipcRenderer.invoke(CH.ORDERS_DELETE, id),
-  duplicateOrder: (id: string) => ipcRenderer.invoke(CH.ORDERS_DUPLICATE, id),
+  listOrders: () => invoke(CH.ORDERS_LIST),
+  getOrder: (id: string) => invoke(CH.ORDERS_GET, id),
+  createOrder: (input: any) => invoke(CH.ORDERS_CREATE, input),
+  updateOrder: (id: string, patch: any) => invoke(CH.ORDERS_UPDATE, id, patch),
+  deleteOrder: (id: string) => invoke(CH.ORDERS_DELETE, id),
+  duplicateOrder: (id: string) => invoke(CH.ORDERS_DUPLICATE, id),
   attachWorkflowToOrder: (orderId: string, templateId: string) =>
-    ipcRenderer.invoke(CH.ORDERS_ATTACH_WORKFLOW, orderId, templateId),
+    invoke(CH.ORDERS_ATTACH_WORKFLOW, orderId, templateId),
   detachWorkflowFromOrder: (orderId: string) =>
-    ipcRenderer.invoke(CH.ORDERS_DETACH_WORKFLOW, orderId),
+    invoke(CH.ORDERS_DETACH_WORKFLOW, orderId),
   updateOrderTask: (orderId: string, taskId: string, patch: any) =>
-    ipcRenderer.invoke(CH.ORDERS_UPDATE_TASK, orderId, taskId, patch),
+    invoke(CH.ORDERS_UPDATE_TASK, orderId, taskId, patch),
   addOrderTask: (orderId: string, input: any, insertAtIndex?: number) =>
-    ipcRenderer.invoke(CH.ORDERS_ADD_TASK, orderId, input, insertAtIndex),
+    invoke(CH.ORDERS_ADD_TASK, orderId, input, insertAtIndex),
   deleteOrderTask: (orderId: string, taskId: string) =>
-    ipcRenderer.invoke(CH.ORDERS_DELETE_TASK, orderId, taskId),
+    invoke(CH.ORDERS_DELETE_TASK, orderId, taskId),
   reorderOrderTasks: (orderId: string, fromIndex: number, toIndex: number) =>
-    ipcRenderer.invoke(CH.ORDERS_REORDER_TASKS, orderId, fromIndex, toIndex),
+    invoke(CH.ORDERS_REORDER_TASKS, orderId, fromIndex, toIndex),
 
   // Workflow templates
-  listWorkflowTemplates: () => ipcRenderer.invoke(CH.WORKFLOW_TEMPLATE_LIST),
-  getWorkflowTemplate: (id: string) => ipcRenderer.invoke(CH.WORKFLOW_TEMPLATE_GET, id),
+  listWorkflowTemplates: () => invoke(CH.WORKFLOW_TEMPLATE_LIST),
+  getWorkflowTemplate: (id: string) => invoke(CH.WORKFLOW_TEMPLATE_GET, id),
   createWorkflowTemplate: (input: any) =>
-    ipcRenderer.invoke(CH.WORKFLOW_TEMPLATE_CREATE, input),
+    invoke(CH.WORKFLOW_TEMPLATE_CREATE, input),
   updateWorkflowTemplate: (id: string, patch: any) =>
-    ipcRenderer.invoke(CH.WORKFLOW_TEMPLATE_UPDATE, id, patch),
+    invoke(CH.WORKFLOW_TEMPLATE_UPDATE, id, patch),
   deleteWorkflowTemplate: (id: string) =>
-    ipcRenderer.invoke(CH.WORKFLOW_TEMPLATE_DELETE, id),
+    invoke(CH.WORKFLOW_TEMPLATE_DELETE, id),
   duplicateWorkflowTemplate: (id: string) =>
-    ipcRenderer.invoke(CH.WORKFLOW_TEMPLATE_DUPLICATE, id),
+    invoke(CH.WORKFLOW_TEMPLATE_DUPLICATE, id),
 
   // Reverse
   maxProducible: (
@@ -407,7 +419,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     acceptedDependencyIds?: string[],
     substitutions?: Record<string, string>,
   ) =>
-    ipcRenderer.invoke(
+    invoke(
       CH.REVERSE_MAX_PRODUCIBLE,
       productId,
       includeExpiredBatchIds,
@@ -416,16 +428,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ),
 
   // Settings
-  getSettings: () => ipcRenderer.invoke(CH.SETTINGS_GET),
-  updateSettings: (patch: any) => ipcRenderer.invoke(CH.SETTINGS_UPDATE, patch),
+  getSettings: () => invoke(CH.SETTINGS_GET),
+  updateSettings: (patch: any) => invoke(CH.SETTINGS_UPDATE, patch),
   setOveragePctForAll: (kind: 'raw' | 'component', pct: number | null) =>
-    ipcRenderer.invoke(CH.OVERAGE_SET_FOR_ALL, kind, pct),
+    invoke(CH.OVERAGE_SET_FOR_ALL, kind, pct),
 
   // Backup
-  exportBackup: () => ipcRenderer.invoke(CH.BACKUP_EXPORT),
-  importBackup: (mode: 'merge' | 'replace') => ipcRenderer.invoke(CH.BACKUP_IMPORT, mode),
-  backupGetStatus: () => ipcRenderer.invoke(CH.BACKUP_GET_STATUS),
-  backupOpenFolder: () => ipcRenderer.invoke(CH.BACKUP_OPEN_FOLDER),
+  exportBackup: () => invoke(CH.BACKUP_EXPORT),
+  importBackup: (mode: 'merge' | 'replace') => invoke(CH.BACKUP_IMPORT, mode),
+  backupGetStatus: () => invoke(CH.BACKUP_GET_STATUS),
+  backupOpenFolder: () => invoke(CH.BACKUP_OPEN_FOLDER),
 
   // Generic file save/open
   saveTextFile: (args: {
@@ -433,41 +445,41 @@ contextBridge.exposeInMainWorld('electronAPI', {
     content: string;
     title?: string;
     filters?: { name: string; extensions: string[] }[];
-  }) => ipcRenderer.invoke(CH.FILE_SAVE_TEXT, args),
+  }) => invoke(CH.FILE_SAVE_TEXT, args),
   openTextFile: (args?: {
     title?: string;
     filters?: { name: string; extensions: string[] }[];
-  }) => ipcRenderer.invoke(CH.FILE_OPEN_TEXT, args ?? {}),
+  }) => invoke(CH.FILE_OPEN_TEXT, args ?? {}),
 
   // LLM
-  isAiAvailable: () => ipcRenderer.invoke(CH.LLM_IS_AVAILABLE),
+  isAiAvailable: () => invoke(CH.LLM_IS_AVAILABLE),
   rewriteEmailWithAI: (
     draftBody: string,
     language: 'pl' | 'en',
     ctx?: { supplierName?: string },
-  ) => ipcRenderer.invoke(CH.LLM_REWRITE_EMAIL, draftBody, language, ctx),
+  ) => invoke(CH.LLM_REWRITE_EMAIL, draftBody, language, ctx),
   suggestMatchWithAI: (sourceName: string, candidates: { id: string; name: string }[]) =>
-    ipcRenderer.invoke(CH.LLM_MATCH_SUGGEST, sourceName, candidates),
+    invoke(CH.LLM_MATCH_SUGGEST, sourceName, candidates),
 
   // Demo / data
   // Bulk catalog ops — one IPC call (and one write per table) for many items.
   deleteCatalogItems: (kind: string, ids: string[]) =>
-    ipcRenderer.invoke(CH.CATALOG_DELETE_MANY, kind, ids),
-  saveSuppliers: (items: unknown[]) => ipcRenderer.invoke(CH.CATALOG_SAVE_MANY, 'supplier', items),
+    invoke(CH.CATALOG_DELETE_MANY, kind, ids),
+  saveSuppliers: (items: unknown[]) => invoke(CH.CATALOG_SAVE_MANY, 'supplier', items),
   saveRawMaterials: (items: unknown[], opts?: unknown) =>
-    ipcRenderer.invoke(CH.CATALOG_SAVE_MANY, 'raw', items, opts),
+    invoke(CH.CATALOG_SAVE_MANY, 'raw', items, opts),
   saveComponents: (items: unknown[], opts?: unknown) =>
-    ipcRenderer.invoke(CH.CATALOG_SAVE_MANY, 'component', items, opts),
-  saveProducts: (items: unknown[]) => ipcRenderer.invoke(CH.CATALOG_SAVE_MANY, 'product', items),
-  savePlans: (items: unknown[]) => ipcRenderer.invoke(CH.CATALOG_SAVE_MANY, 'plan', items),
+    invoke(CH.CATALOG_SAVE_MANY, 'component', items, opts),
+  saveProducts: (items: unknown[]) => invoke(CH.CATALOG_SAVE_MANY, 'product', items),
+  savePlans: (items: unknown[]) => invoke(CH.CATALOG_SAVE_MANY, 'plan', items),
   setPreferredSupplier: (items: unknown[], supplierId: string | null) =>
-    ipcRenderer.invoke(CH.CATALOG_SET_PREFERRED_SUPPLIER, items, supplierId),
+    invoke(CH.CATALOG_SET_PREFERRED_SUPPLIER, items, supplierId),
 
   // App
-  getAppVersion: () => ipcRenderer.invoke(CH.APP_GET_VERSION),
-  openExternal: (url: string) => ipcRenderer.invoke(CH.APP_OPEN_EXTERNAL, url),
-  checkForUpdates: () => ipcRenderer.invoke(CH.APP_CHECK_UPDATES),
-  downloadUpdate: () => ipcRenderer.invoke(CH.APP_DOWNLOAD_UPDATE),
+  getAppVersion: () => invoke(CH.APP_GET_VERSION),
+  openExternal: (url: string) => invoke(CH.APP_OPEN_EXTERNAL, url),
+  checkForUpdates: () => invoke(CH.APP_CHECK_UPDATES),
+  downloadUpdate: () => invoke(CH.APP_DOWNLOAD_UPDATE),
 
   onUpdateAvailable: (cb: (info: any) => void) =>
     ipcRenderer.on('update-available', (_e: IpcRendererEvent, info) => cb(info)),
@@ -503,13 +515,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Auth (Supabase)
   authSignIn: (email: string, password: string) =>
-    ipcRenderer.invoke(CH.AUTH_SIGN_IN, email, password),
-  authSignOut: () => ipcRenderer.invoke(CH.AUTH_SIGN_OUT),
-  authGetSession: () => ipcRenderer.invoke(CH.AUTH_GET_SESSION),
+    invoke(CH.AUTH_SIGN_IN, email, password),
+  authSignOut: () => invoke(CH.AUTH_SIGN_OUT),
+  authGetSession: () => invoke(CH.AUTH_GET_SESSION),
 
   // One-time local→cloud migration
-  migrationGetStatus: () => ipcRenderer.invoke(CH.MIGRATION_GET_STATUS),
-  migrationRun: () => ipcRenderer.invoke(CH.MIGRATION_RUN),
+  migrationGetStatus: () => invoke(CH.MIGRATION_GET_STATUS),
+  migrationRun: () => invoke(CH.MIGRATION_RUN),
 
   platform: process.platform,
 });

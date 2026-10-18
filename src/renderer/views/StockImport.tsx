@@ -454,15 +454,10 @@ const StockImport: React.FC<Props> = ({ onNavigate, taskBanner }) => {
         setPricesLoading(true);
         window.electronAPI
           .loadBsxPrices(snapshotIds)
-          .then(async (priceRes) => {
-            if (!priceRes.ok) {
-              setError(`${t.bsxPricesFailed}: ${priceRes.error}`);
-            }
-            await loadCurrent();
-          })
           .catch((err) => {
             setError(`${t.bsxPricesFailed}: ${(err as Error).message}`);
           })
+          .then(() => loadCurrent())
           .finally(() => setPricesLoading(false));
       }
     } catch (err) {

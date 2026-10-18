@@ -194,6 +194,11 @@ function mapBsxRowToStockRow(
   return out;
 }
 
+// Error contract for every handler below: a failure throws (the renderer's
+// promise rejects with the same message — preload strips Electron's wrapper);
+// a handler that opens a file dialog resolves { ok: false } only when the
+// user cancels it. Sign-in and the one-time migration answer
+// { ok: false, error } because a rejected password is an outcome, not a fault.
 export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWindow | null): void {
   // ---- Suppliers ----
   ipcMain.handle(IPC.SUPPLIERS_LIST, () => db.listSuppliers());
@@ -223,11 +228,10 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
     if (result.canceled || result.filePaths.length === 0) return { ok: false };
     try {
       const summary = await importRawMaterialsXlsx(result.filePaths[0], mode, db);
-      db.updateSettings({ lastImportDir: path.dirname(result.filePaths[0]) });
       return { ok: true, summary };
     } catch (err) {
       log.error('[raw-materials-import] failed:', err);
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      throw err;
     }
   });
 
@@ -245,11 +249,10 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
     if (result.canceled || result.filePaths.length === 0) return { ok: false };
     try {
       const analysis = await analyzeRawStock(result.filePaths[0], db);
-      db.updateSettings({ lastImportDir: path.dirname(result.filePaths[0]) });
       return { ok: true, analysis };
     } catch (err) {
       log.error('[magazyn-raw] analyze failed:', err);
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      throw err;
     }
   });
 
@@ -356,11 +359,10 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
     if (result.canceled || result.filePaths.length === 0) return { ok: false };
     try {
       const summary = await importComponentsXlsx(result.filePaths[0], mode, db);
-      db.updateSettings({ lastImportDir: path.dirname(result.filePaths[0]) });
       return { ok: true, summary };
     } catch (err) {
       log.error('[components-import] failed:', err);
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      throw err;
     }
   });
 
@@ -381,11 +383,10 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
     if (result.canceled || result.filePaths.length === 0) return { ok: false };
     try {
       const analysis = await analyzeMagazynStock(result.filePaths[0], db, section);
-      db.updateSettings({ lastImportDir: path.dirname(result.filePaths[0]) });
       return { ok: true, analysis };
     } catch (err) {
       log.error('[magazyn-stock] analyze failed:', err);
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      throw err;
     }
   });
 
@@ -489,11 +490,10 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
     if (result.canceled || result.filePaths.length === 0) return { ok: false };
     try {
       const analysis = await analyzeRecipesXlsx(result.filePaths[0], mode, db);
-      db.updateSettings({ lastImportDir: path.dirname(result.filePaths[0]) });
       return { ok: true, analysis };
     } catch (err) {
       log.error('[recipes-analyze] failed:', err);
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      throw err;
     }
   });
 
@@ -508,7 +508,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
         return { ok: true, summary };
       } catch (err) {
         log.error('[recipes-commit] failed:', err);
-        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+        throw err;
       }
     },
   );
@@ -526,7 +526,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
       return { ok: true, path: result.filePath };
     } catch (err) {
       log.error('[recipes-export] failed:', err);
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      throw err;
     }
   });
 
@@ -576,7 +576,6 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
       if (args.rawPath) {
         try {
           await importFile(args.rawPath, 'raw');
-          db.updateSettings({ lastImportDir: path.dirname(args.rawPath) });
         } catch (err) {
           log.error('[stock-import] raw failed:', err);
           throw err;
@@ -585,7 +584,6 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
       if (args.componentPath) {
         try {
           await importFile(args.componentPath, 'component');
-          db.updateSettings({ lastImportDir: path.dirname(args.componentPath) });
         } catch (err) {
           log.error('[stock-import] component failed:', err);
           throw err;
@@ -660,7 +658,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
     } catch (err) {
       const msg = err instanceof BsxError ? err.message : (err as Error).message;
       log.warn('[bsx] test connection failed:', msg);
-      return { ok: false as const, error: msg };
+      throw err;
     }
   });
 
@@ -688,7 +686,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
     async (
       _e,
       snapshotIds: { raw?: string; component?: string },
-    ): Promise<{ ok: true; raw: number; component: number } | { ok: false; error: string }> => {
+    ): Promise<{ ok: true; raw: number; component: number }> => {
       try {
         const cfg = await resolveBsxConfig(db);
         const session = await bsxAuthenticate(cfg.cloudKey, cfg.username, cfg.password);
@@ -771,7 +769,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
       } catch (err) {
         const msg = err instanceof BsxError ? err.message : (err as Error).message;
         log.warn('[bsx] load prices failed:', msg);
-        return { ok: false, error: msg };
+        throw err;
       }
     },
   );
@@ -785,7 +783,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
     } catch (err) {
       const msg = err instanceof BsxError ? err.message : (err as Error).message;
       log.warn('[bsx] list warehouses failed:', msg);
-      return { ok: false as const, error: msg };
+      throw err;
     }
   });
 
@@ -1217,7 +1215,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
       return { ok: true, applied: out.applied };
     } catch (error) {
       log.error('[BACKUP] Restore failed:', error);
-      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+      throw error;
     }
   });
 

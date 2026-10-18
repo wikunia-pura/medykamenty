@@ -756,14 +756,11 @@ const Components: React.FC<Props> = ({ kind = 'primary' }) => {
     setLoaderMessage(t.loaderImporting);
     try {
       const res = await window.electronAPI.importComponentsXlsx(mode);
-      // User canceling the OS file picker returns ok:false with no error.
+      // ok:false = the user cancelled the file picker; failures throw.
+      setXlsxImportMode(null);
       if (res.ok && res.summary) {
         setXlsxSummary(res.summary);
-        setXlsxImportMode(null);
         await reload();
-      } else {
-        setXlsxImportMode(null);
-        if (res.error) setError(`${t.componentsImportFailed}: ${res.error}`);
       }
     } catch (err) {
       setError(`${t.componentsImportFailed}: ${(err as Error).message}`);
@@ -843,11 +840,8 @@ const Components: React.FC<Props> = ({ kind = 'primary' }) => {
     let analysis: MagazynStockAnalysis | null = null;
     try {
       const res = await window.electronAPI.analyzeMagazynStock(kind);
-      // User canceled the OS file picker → ok:false with no error.
-      if (!res.ok) {
-        if (res.error) setError(`${t.magazynStockImportFailed}: ${res.error}`);
-        return;
-      }
+      // ok:false = the user cancelled the file picker; failures throw.
+      if (!res.ok) return;
       analysis = res.analysis ?? null;
     } catch (err) {
       setError(`${t.magazynStockImportFailed}: ${(err as Error).message}`);
