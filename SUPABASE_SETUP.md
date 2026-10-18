@@ -1,68 +1,56 @@
-# Supabase setup — Phase 1
+# Supabase setup
 
-This is a one-time setup so the app can store its data online (Supabase) instead of in a local file.
+All app data lives in one Supabase project, shared by every signed-in user. The URL and the
+publishable (anon) key are set in [src/main/supabaseClient.ts](src/main/supabaseClient.ts)
+(`SUPABASE_URL` / `SUPABASE_ANON_KEY` in the environment override them). The anon key is not a
+secret: without a signed-in session, Row-Level Security gives it no access to anything.
 
-## Your project
-- URL: `https://vecaqehmgssrihrymcec.supabase.co`
-- Publishable key: `sb_publishable_-PX3RIoQ4JWttTUcnLTnaA_jC3FGa_4`
+Project dashboard: https://supabase.com/dashboard/project/vecaqehmgssrihrymcec
 
-These are already wired into [src/main/supabaseClient.ts](src/main/supabaseClient.ts).
+## 1. Schema
 
-## What you need to do — in order
+Open **SQL Editor → New query**, paste the contents of [supabase/schema.sql](supabase/schema.sql)
+and run it. The script is idempotent: run it again after every change to the file.
 
-### 1. Install the new dependencies
+It creates 13 tables. Every entity table stores the whole object as JSONB in `data`, with `id`
+and a few columns the app sorts or filters by:
 
-In the project folder, run:
+| Table | Holds |
+| --- | --- |
+| `suppliers`, `raw_materials`, `components`, `products` | the catalog |
+| `raw_material_aliases`, `component_aliases` | name aliases learned from stock imports |
+| `stock_snapshots` | imported stock files |
+| `production_plans`, `shortage_reports`, `email_batches` | plans, their shortage reports and RFQ emails |
+| `orders`, `workflow_templates` | orders with their task workflows |
+| `app_config` | key/value configuration for the app (e.g. the Anthropic API key) |
 
-```
-npm install
-```
+Row-Level Security: signed-in users can read and write every entity table; `app_config` is
+read-only for them, so secrets can be changed only from the dashboard.
 
-This installs `@supabase/supabase-js` and `ws` (added to `package.json`).
+## 2. Configuration rows
 
-### 2. Create the tables in Supabase
+The AI features (polishing RFQ emails) read the Anthropic key from `app_config`. Set or rotate
+it in the SQL Editor:
 
-1. Open https://supabase.com/dashboard/project/vecaqehmgssrihrymcec
-2. Left sidebar → **SQL Editor** → **New query**
-3. Open [supabase/schema.sql](supabase/schema.sql) in this repo. Copy the **contents** of the file (not the path).
-4. Paste into the SQL editor, click **Run**.
-5. Expected result: "Success. No rows returned."
-
-Verify in **Table Editor** — you should see 8 tables:
-`suppliers`, `raw_materials`, `components`, `products`, `stock_snapshots`, `production_plans`, `shortage_reports`, `email_batches`.
-
-### 3. Lock down sign-up (recommended)
-
-1. Left sidebar → **Authentication** → **Providers** → **Email**
-2. Turn **OFF** "Enable Sign Ups"
-3. **Save**
-
-You'll create accounts manually in step 4.
-
-### 4. Create user accounts
-
-For each person who needs access:
-
-1. Left sidebar → **Authentication** → **Users** → **Add user** → **Create new user**
-2. Enter email + temporary password
-3. **Auto Confirm User**: ON
-4. **Create user**
-
-### 5. Confirm it builds
-
-```
-npm run build:main
+```sql
+insert into public.app_config (key, value) values ('anthropic_api_key', 'sk-ant-…')
+  on conflict (key) do update set value = excluded.value, updated_at = now();
 ```
 
-If it builds with no errors, Phase 1 is done. The Supabase client is ready, but `database.ts` still uses the local file — nothing changes for end users yet.
+Without the row the app works and falls back to the unpolished email drafts.
 
-## What's next — Phase 2
+## 3. Accounts
 
-Once you confirm steps 1–5 are done, I'll:
+1. **Authentication → Providers → Email**: turn off **Enable Sign Ups**, so nobody can create an
+   account from the app.
+2. **Authentication → Users → Add user → Create new user**, for each person: email, a temporary
+   password, **Auto Confirm User** on.
 
-1. Rewrite `src/main/database.ts` on Supabase (all methods become async)
-2. Add a login screen (shown on first launch / when session expires)
-3. Add a one-time "Migrate local data → cloud" button so existing suppliers / raw materials / components / products / plans / snapshots / reports / email batches come along
-4. Update IPC handlers + services (`costCalculator`, `shortageCalculator`, `reverseCalculator`, `rfqGenerator`, `demoSeed`) to `await` the now-async DB methods
+People sign in in the app with that email and password; the session is kept on the machine.
 
-Bigger change than Phase 1 — we'll do it once Phase 1 is verified.
+## 4. Backups
+
+The app writes a daily backup of all tables to its user-data folder (`backups/`) on start and
+on quit, and can copy it to a private GitHub repo (see `config/backup-config.example.yml`).
+**Settings → Backup** exports and restores a backup file. Supabase's own backups depend on the
+project's plan.
