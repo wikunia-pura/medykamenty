@@ -171,7 +171,10 @@ function detectColumns(headerRow: ExcelJS.Row): ColumnMap | null {
       map.paymentTerms = col;
     else if (lower === 'uwagi' || lower === 'notes') map.notes = col;
   });
-  if (!map.name) return null;
+  // A name column alone also matches the warehouse and MP Firma stock files;
+  // imported in overwrite mode, one of those would replace the catalog. The
+  // supplier column (as for raw materials) marks a real catalog file.
+  if (!map.name || !map.supplier) return null;
   return map as ColumnMap;
 }
 
@@ -258,7 +261,9 @@ export async function importComponentsXlsx(
 
   const header = findHeaderRow(ws);
   if (!header) {
-    throw new Error(`Nie rozpoznano nagłówków pliku. Wymagana kolumna: "Nazwa komponentu".`);
+    throw new Error(
+      `Nie rozpoznano nagłówków pliku. Wymagane kolumny: "Nazwa komponentu" oraz "Dostawca".`,
+    );
   }
   const { row: headerRow, columns } = header;
 

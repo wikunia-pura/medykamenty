@@ -467,6 +467,14 @@ describe('importComponentsXlsx ("Plik z komponentami[2].xlsx", empty catalog)', 
     }
   });
 
+  it('refuses stock files that only share the name column with a catalog', async () => {
+    for (const file of ['Magazyn.xlsx', 'Magazyn komponenty do produkcji.xlsx']) {
+      const { db, created } = fakeDb();
+      await expect(importComponentsXlsx(td(file), 'overwrite', db)).rejects.toThrow(/Dostawca/);
+      expect(created.components).toHaveLength(0);
+    }
+  });
+
   it('reads MOQ cells in Polish number formats', () => {
     expect(parseQuantity('1.000,00')).toBe(1000);
     expect(parseQuantity('1 000')).toBe(1000);
