@@ -38,6 +38,13 @@ import {
   findLikelyDuplicate,
 } from './smartMatcher';
 import { asNumber, asString, cleanCell } from './xlsxCells';
+import {
+  fillIfEmpty,
+  findHeaderRow,
+  mergeNotes,
+  normalizeKey,
+  patchHasChanges,
+} from './catalogImport';
 
 interface ColumnMap {
   name: number;
@@ -51,12 +58,6 @@ interface ColumnMap {
   packageSize?: number;
   paymentTerms?: number;
   notes?: number;
-}
-
-// ---------- normalization helpers ----------
-
-function normalizeKey(s: string): string {
-  return s.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 // ---------- header detection ----------
@@ -87,52 +88,6 @@ function detectColumns(headerRow: ExcelJS.Row): ColumnMap | null {
   return map as ColumnMap;
 }
 
-function findHeaderRow(ws: ExcelJS.Worksheet): { row: ExcelJS.Row; columns: ColumnMap } | null {
-  const limit = Math.min(20, ws.rowCount);
-  for (let i = 1; i <= limit; i++) {
-    const row = ws.getRow(i);
-    const cols = detectColumns(row);
-    if (cols) return { row, columns: cols };
-  }
-  return null;
-}
-
-// ---------- merge helpers ----------
-
-function mergeNotes(existing: string | undefined, incoming: string | undefined): string | undefined {
-  const a = existing?.trim();
-  const b = incoming?.trim();
-  if (!a) return b || undefined;
-  if (!b) return a;
-  if (a.toLowerCase() === b.toLowerCase()) return a;
-  if (a.toLowerCase().includes(b.toLowerCase())) return a;
-  return `${a}\n${b}`;
-}
-
-function fillIfEmpty<T>(existing: T | undefined, incoming: T | undefined): T | undefined {
-  if (existing === undefined || existing === null) return incoming;
-  if (typeof existing === 'string' && existing.trim() === '') return incoming ?? existing;
-  return existing;
-}
-
-// Compare a Partial<RawMaterial> patch to the current entity. Order-insensitive
-// for supplierIds (the array can be reshuffled between imports without
-// representing a real change). Used to suppress no-op updates so the import
-// summary doesn't claim "X surowców zaktualizowanych" when nothing changed.
-function rawPatchHasChanges(existing: RawMaterial, patch: Partial<RawMaterial>): boolean {
-  for (const [key, value] of Object.entries(patch) as [keyof RawMaterial, unknown][]) {
-    if (key === 'supplierIds') {
-      const a = (existing.supplierIds ?? []).slice().sort();
-      const b = ((value as string[] | undefined) ?? []).slice().sort();
-      if (a.length !== b.length) return true;
-      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return true;
-      continue;
-    }
-    if (existing[key] !== value) return true;
-  }
-  return false;
-}
-
 // ---------- main entry point ----------
 
 export async function importRawMaterialsXlsx(
@@ -156,7 +111,7 @@ export async function importRawMaterialsXlsx(
   const ws = wb.worksheets[0];
   if (!ws) throw new Error(`No worksheet in ${filePath}`);
 
-  const header = findHeaderRow(ws);
+  const header = findHeaderRow(ws, detectColumns);
   if (!header) {
     throw new Error(
       `Nie rozpoznano nagłówków pliku. Wymagane kolumny: "Nazwa surowca" oraz "Dostawca".`,
@@ -478,7 +433,7 @@ export async function importRawMaterialsXlsx(
       // Suppress no-op writes. The matched-but-unchanged case is common when
       // the file is re-imported without edits — bumping the counter every time
       // would mislead the user into thinking real changes happened.
-      if (!rawPatchHasChanges(existing, patch)) {
+      if (!patchHasChanges(existing, patch)) {
         // existing maps already point at the right entry; nothing to refresh.
         continue;
       }

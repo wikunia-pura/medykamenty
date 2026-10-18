@@ -47,7 +47,14 @@ import {
   bracketlessKey,
   findLikelyDuplicate,
 } from './smartMatcher';
-import { asNumber, asString, cleanCell } from './xlsxCells';
+import { asNumber, asString, cleanCell, INVISIBLE_CHARS } from './xlsxCells';
+import {
+  fillIfEmpty,
+  findHeaderRow,
+  mergeNotes,
+  normalizeKey,
+  patchHasChanges,
+} from './catalogImport';
 
 interface ColumnMap {
   name: number;
@@ -97,10 +104,6 @@ function parseLeadTimeDays(raw: string | undefined): number | undefined {
   return Number.isFinite(days) && days > 0 ? days : undefined;
 }
 
-function normalizeKey(s: string): string {
-  return s.trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
 // ---------- type inference ----------
 //
 // The components file has no type column. Map the leading words of the name to
@@ -111,7 +114,6 @@ function normalizeKey(s: string): string {
 // table doesn't recognize; callers with no section concept (the
 // components-catalog import) keep the historical 'other' fallback. This is the
 // ONE copy — the recipe importer used to carry a diverged one.
-const INVISIBLE_CHARS = /[\u200B-\u200D\u2060\uFEFF\u00AD]/gu;
 
 export function inferComponentType(
   name: string,
@@ -178,54 +180,6 @@ function detectColumns(headerRow: ExcelJS.Row): ColumnMap | null {
   return map as ColumnMap;
 }
 
-function findHeaderRow(ws: ExcelJS.Worksheet): { row: ExcelJS.Row; columns: ColumnMap } | null {
-  const limit = Math.min(20, ws.rowCount);
-  for (let i = 1; i <= limit; i++) {
-    const row = ws.getRow(i);
-    const cols = detectColumns(row);
-    if (cols) return { row, columns: cols };
-  }
-  return null;
-}
-
-// ---------- merge helpers ----------
-
-function mergeNotes(existing: string | undefined, incoming: string | undefined): string | undefined {
-  const a = existing?.trim();
-  const b = incoming?.trim();
-  if (!a) return b || undefined;
-  if (!b) return a;
-  if (a.toLowerCase() === b.toLowerCase()) return a;
-  if (a.toLowerCase().includes(b.toLowerCase())) return a;
-  return `${a}\n${b}`;
-}
-
-function fillIfEmpty<T>(existing: T | undefined, incoming: T | undefined): T | undefined {
-  if (existing === undefined || existing === null) return incoming;
-  if (typeof existing === 'string' && existing.trim() === '') return incoming ?? existing;
-  return existing;
-}
-
-// Compare a Partial<PackagingComponent> patch to the current entity, ignoring
-// supplierIds order. Suppresses no-op updates so the summary doesn't claim
-// "X komponentów zaktualizowanych" on a re-import with no real changes.
-function componentPatchHasChanges(
-  existing: PackagingComponent,
-  patch: Partial<PackagingComponent>,
-): boolean {
-  for (const [key, value] of Object.entries(patch) as [keyof PackagingComponent, unknown][]) {
-    if (key === 'supplierIds') {
-      const a = (existing.supplierIds ?? []).slice().sort();
-      const b = ((value as string[] | undefined) ?? []).slice().sort();
-      if (a.length !== b.length) return true;
-      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return true;
-      continue;
-    }
-    if (existing[key] !== value) return true;
-  }
-  return false;
-}
-
 // Combine "Warunki płatności" and "Termin płatności" into one payment-terms
 // string (e.g. "Faktura, 7 dni").
 function combinePaymentTerms(
@@ -259,7 +213,7 @@ export async function importComponentsXlsx(
   const ws = wb.worksheets[0];
   if (!ws) throw new Error(`No worksheet in ${filePath}`);
 
-  const header = findHeaderRow(ws);
+  const header = findHeaderRow(ws, detectColumns);
   if (!header) {
     throw new Error(
       `Nie rozpoznano nagłówków pliku. Wymagane kolumny: "Nazwa komponentu" oraz "Dostawca".`,
@@ -516,7 +470,7 @@ export async function importComponentsXlsx(
           leadTimeDays: row.leadTimeDays,
         };
       }
-      if (!componentPatchHasChanges(existing, patch)) continue;
+      if (!patchHasChanges(existing, patch)) continue;
       const updated = await db.updateComponent(existing.id, patch);
       compByKey.set(normalizeKey(updated.name), updated);
       compById.set(updated.id, updated);

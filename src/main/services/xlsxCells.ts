@@ -11,6 +11,11 @@
 //                                         above, or { error: '#N/A' }
 //   { error: '#DIV/0!' }                  error cell
 
+// Invisible characters that sneak into names via copy-paste (zero-width space,
+// ZWNJ, ZWJ, word joiner, BOM, soft hyphen). Every name normaliser strips them
+// first, so two names that look identical can't differ in bytes.
+export const INVISIBLE_CHARS = /[\u200B-\u200D\u2060\uFEFF\u00AD]/gu;
+
 // Excel stores dates without a time zone; exceljs turns the serial into a Date
 // at UTC midnight of that wall-clock day. The UTC getters therefore give back
 // the date as written in the sheet, in any machine time zone.

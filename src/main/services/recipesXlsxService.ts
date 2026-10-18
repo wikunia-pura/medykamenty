@@ -43,7 +43,7 @@ import {
   bracketlessKey,
   findLikelyDuplicate,
 } from './smartMatcher';
-import { asNumber, asString } from './xlsxCells';
+import { asNumber, asString, INVISIBLE_CHARS } from './xlsxCells';
 import { inferComponentType } from './xlsxComponentsImporter';
 
 // Index of the catalog passed around when resolving ingredients/components.
@@ -140,13 +140,8 @@ const RECIPE_WASTE_MARGIN = 1.05;
 
 // ---------- normalization helpers ----------
 
-// Strip invisible characters that can sneak in via copy-paste from Excel/web
-// (zero-width space U+200B, ZWNJ U+200C, ZWJ U+200D, word joiner U+2060,
-// BOM U+FEFF, soft hyphen U+00AD) before the usual trim/lowercase/whitespace-
-// collapse. Otherwise two names that look identical can have different bytes
-// and fail exact match. NBSP is already handled by `\s+` later in the chain.
-const INVISIBLE_CHARS = /[\u200B-\u200D\u2060\uFEFF\u00AD]/gu;
-
+// Invisible characters go first (see INVISIBLE_CHARS), then the usual
+// trim/lowercase/whitespace-collapse. NBSP is handled by `\s+` in the chain.
 function normalize(s: string): string {
   return s
     .replace(INVISIBLE_CHARS, '')

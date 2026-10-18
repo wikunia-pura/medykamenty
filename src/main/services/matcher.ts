@@ -1,5 +1,6 @@
 import { FUZZY_MATCH_THRESHOLD } from '../../shared/constants';
 import { sameVariant, variantTokens } from './variantMatch';
+import { INVISIBLE_CHARS } from './xlsxCells';
 
 interface Candidate {
   id: string;
@@ -14,12 +15,9 @@ export interface MatchResult {
   alternatives?: { id: string; confidence: number }[];
 }
 
-// Strip invisible characters (zero-width space, ZWNJ, ZWJ, word joiner, BOM,
-// soft hyphen) before trim/lowercase/whitespace-collapse so two names that
-// look identical can't have different bytes. Kept in sync with the recipe
-// importer's `normalize` so both flows match the same way.
-const INVISIBLE_CHARS = /[\u200B-\u200D\u2060\uFEFF\u00AD]/gu;
-
+// Invisible characters go first (see INVISIBLE_CHARS), then trim/lowercase/
+// whitespace-collapse. Kept in sync with the recipe importer's `normalize` so
+// both flows match the same way.
 function normalize(s: string): string {
   return s
     .replace(INVISIBLE_CHARS, '')
