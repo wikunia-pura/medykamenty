@@ -21,10 +21,7 @@ import { analyzeMagazynStock } from '../src/main/services/magazynStockImporter';
 import { analyzeRawStock } from '../src/main/services/magazynRawStockImporter';
 import { parseRecipesXlsxWithWarnings } from '../src/main/services/recipesXlsxService';
 import { importRawMaterialsXlsx } from '../src/main/services/xlsxRawMaterialsImporter';
-import {
-  importComponentsXlsx,
-  parseQuantity,
-} from '../src/main/services/xlsxComponentsImporter';
+import { importComponentsXlsx, parseQuantity } from '../src/main/services/xlsxComponentsImporter';
 
 const td = (file: string) => path.join(__dirname, '..', 'test_data', file);
 // test_data/ holds real business files and is gitignored, so CI has none:
@@ -168,65 +165,74 @@ describe('analyzeMagazynStock (warehouse workbook, component tabs)', () => {
     });
   });
 
-  fileIt('refuses a secondary run on a workbook without the "Opakowania zbiorcze" tab', async () => {
-    await expect(analyzeMagazynStock(td('Magazyn.xlsx'), fakeDb().db, 'secondary')).rejects.toThrow(
-      /Opakowania zbiorcze/,
-    );
-  });
+  fileIt(
+    'refuses a secondary run on a workbook without the "Opakowania zbiorcze" tab',
+    async () => {
+      await expect(
+        analyzeMagazynStock(td('Magazyn.xlsx'), fakeDb().db, 'secondary'),
+      ).rejects.toThrow(/Opakowania zbiorcze/);
+    },
+  );
 });
 
 describe('analyzeRawStock (warehouse workbook, "Stan surowców")', () => {
-  fileIt('groups batches per material, checks Σ batches against column D, flags manual stock', async () => {
-    const raw: Partial<RawMaterial>[] = [
-      { id: 'apg', name: 'APG 1200LG', unit: 'kg', stockQty: 82.8, stockSource: 'import' },
-      { id: 'apiscalp', name: 'Apiscalp', unit: 'kg', stockQty: 10, stockSource: 'manual' },
-    ];
-    const res = await analyzeRawStock(td('Magazyn.xlsx'), fakeDb({ raw }).db);
-    expect(res.sourceFile).toBe('Magazyn.xlsx – Stan surowców');
+  fileIt(
+    'groups batches per material, checks Σ batches against column D, flags manual stock',
+    async () => {
+      const raw: Partial<RawMaterial>[] = [
+        { id: 'apg', name: 'APG 1200LG', unit: 'kg', stockQty: 82.8, stockSource: 'import' },
+        { id: 'apiscalp', name: 'Apiscalp', unit: 'kg', stockQty: 10, stockSource: 'manual' },
+      ];
+      const res = await analyzeRawStock(td('Magazyn.xlsx'), fakeDb({ raw }).db);
+      expect(res.sourceFile).toBe('Magazyn.xlsx – Stan surowców');
 
-    const apg = res.matches.find((m) => m.itemId === 'apg')!;
-    expect(apg.batches).toEqual([
-      { qty: 23.6, expiryDate: '2025-10-08', note: 'niebawem do utylizacji' },
-      { qty: 59.2, expiryDate: '2027-09-12' },
-    ]);
-    expect(apg.batchSum).toBeCloseTo(82.8, 9);
-    expect(apg.reportedTotal).toBe(82.7);
-    expect(apg.sumMismatch).toBe(true); // |82.8 − 82.7| > 0.05 in the real file
-    expect(apg.manualConflict).toBe(false);
+      const apg = res.matches.find((m) => m.itemId === 'apg')!;
+      expect(apg.batches).toEqual([
+        { qty: 23.6, expiryDate: '2025-10-08', note: 'niebawem do utylizacji' },
+        { qty: 59.2, expiryDate: '2027-09-12' },
+      ]);
+      expect(apg.batchSum).toBeCloseTo(82.8, 9);
+      expect(apg.reportedTotal).toBe(82.7);
+      expect(apg.sumMismatch).toBe(true); // |82.8 − 82.7| > 0.05 in the real file
+      expect(apg.manualConflict).toBe(false);
 
-    const apiscalp = res.matches.find((m) => m.itemId === 'apiscalp')!;
-    expect(apiscalp.batches.map((b) => [b.qty, b.expiryDate])).toEqual([
-      [6.5, '2028-03-13'],
-      [10, '2029-01-12'],
-    ]);
-    expect(apiscalp.sumMismatch).toBe(false);
-    expect(apiscalp.manualConflict).toBe(true); // manual 10 vs file 16.5
+      const apiscalp = res.matches.find((m) => m.itemId === 'apiscalp')!;
+      expect(apiscalp.batches.map((b) => [b.qty, b.expiryDate])).toEqual([
+        [6.5, '2028-03-13'],
+        [10, '2029-01-12'],
+      ]);
+      expect(apiscalp.sumMismatch).toBe(false);
+      expect(apiscalp.manualConflict).toBe(true); // manual 10 vs file 16.5
 
-    const names = res.unmatched.map((u) => u.name);
-    expect(names).toContain('Alpha Bisabolol');
-    expect(names).toContain('Wodorotlenek sodu 50%');
-    expect(names).not.toContain('APG 1200LG');
-    for (const u of res.unmatched) {
-      expect(u.name).not.toBe('');
-      expect(u.unit).toBe('kg');
-      for (const b of u.batches) expect(Number.isFinite(b.qty)).toBe(true);
-    }
-  });
+      const names = res.unmatched.map((u) => u.name);
+      expect(names).toContain('Alpha Bisabolol');
+      expect(names).toContain('Wodorotlenek sodu 50%');
+      expect(names).not.toContain('APG 1200LG');
+      for (const u of res.unmatched) {
+        expect(u.name).not.toBe('');
+        expect(u.unit).toBe('kg');
+        for (const b of u.batches) expect(Number.isFinite(b.qty)).toBe(true);
+      }
+    },
+  );
 
-  fileIt('reports an impossible DD.MM.YYYY date from the real file instead of dropping it', async () => {
-    const res = await analyzeRawStock(td('Magazyn-5.xlsx'), fakeDb().db);
-    const warnings = res.warnings ?? [];
-    expect(warnings).toContainEqual(
-      expect.stringContaining(
-        'Wiersz 50, kolumna F (data ważności) dla „Solagum AX": „31.02.2028" nie jest datą',
-      ),
-    );
-    expect(warnings).toContainEqual(
-      expect.stringContaining('Wiersz 56, kolumna F (data ważności) dla „TegoSolve 61 MB": „?"'),
-    );
-    const solagum = res.unmatched.find((u) => u.name === 'Solagum AX')!;
-    expect(solagum.batches).toEqual([{ qty: 13.2 }]);
-  });
+  fileIt(
+    'reports an impossible DD.MM.YYYY date from the real file instead of dropping it',
+    async () => {
+      const res = await analyzeRawStock(td('Magazyn-5.xlsx'), fakeDb().db);
+      const warnings = res.warnings ?? [];
+      expect(warnings).toContainEqual(
+        expect.stringContaining(
+          'Wiersz 50, kolumna F (data ważności) dla „Solagum AX": „31.02.2028" nie jest datą',
+        ),
+      );
+      expect(warnings).toContainEqual(
+        expect.stringContaining('Wiersz 56, kolumna F (data ważności) dla „TegoSolve 61 MB": „?"'),
+      );
+      const solagum = res.unmatched.find((u) => u.name === 'Solagum AX')!;
+      expect(solagum.batches).toEqual([{ qty: 13.2 }]);
+    },
+  );
 
   fileIt('refuses a file without a "Stan surowców" sheet', async () => {
     await expect(
@@ -234,17 +240,20 @@ describe('analyzeRawStock (warehouse workbook, "Stan surowców")', () => {
     ).rejects.toThrow(/Stan surowców/);
   });
 
-  fileIt('stops at the blank row before the "Masy na saszetki" sub-table and reports it', async () => {
-    const res = await analyzeRawStock(td('Magazyn.xlsx'), fakeDb().db);
-    const names = res.unmatched.map((u) => u.name);
-    for (const bulk of ['Masy na saszetki', 'SERUM LIPIDOWE R', 'KREM R', 'SZAMPON T']) {
-      expect(names).not.toContain(bulk);
-    }
-    expect(res.warnings ?? []).toContainEqual(
-      expect.stringContaining('Wiersze 65–70 (pod pustym wierszem 64, od „Masy na saszetki")'),
-    );
-    expect(res.warnings ?? []).not.toContainEqual(expect.stringContaining('Wiersz 65,'));
-  });
+  fileIt(
+    'stops at the blank row before the "Masy na saszetki" sub-table and reports it',
+    async () => {
+      const res = await analyzeRawStock(td('Magazyn.xlsx'), fakeDb().db);
+      const names = res.unmatched.map((u) => u.name);
+      for (const bulk of ['Masy na saszetki', 'SERUM LIPIDOWE R', 'KREM R', 'SZAMPON T']) {
+        expect(names).not.toContain(bulk);
+      }
+      expect(res.warnings ?? []).toContainEqual(
+        expect.stringContaining('Wiersze 65–70 (pod pustym wierszem 64, od „Masy na saszetki")'),
+      );
+      expect(res.warnings ?? []).not.toContainEqual(expect.stringContaining('Wiersz 65,'));
+    },
+  );
 
   describe('date cells (generated workbook)', () => {
     let dir: string;
@@ -375,46 +384,49 @@ describe('parseRecipesXlsxWithWarnings ("Plik z recepturami.xlsx")', () => {
 });
 
 describe('importRawMaterialsXlsx ("Plik z surowcami.xlsx", empty catalog)', () => {
-  fileIt('creates every material and supplier, with Polish-format package sizes handled', async () => {
-    const { db, created } = fakeDb();
-    const summary = await importRawMaterialsXlsx(td('Plik z surowcami.xlsx'), 'merge', db);
-    expect(summary).toMatchObject({
-      rawCreated: 47,
-      rawUpdated: 0,
-      rawSkipped: 0,
-      rawDeleted: 0,
-      suppliersCreated: 28,
-      suppliersUpdated: 0,
-    });
-    expect(summary.warnings).toEqual([
-      'Wiersz 38 ("Sól spożywcza"): dostawca nieznany ("Nieznany") — surowiec zaimportowano bez dostawcy.',
-    ]);
+  fileIt(
+    'creates every material and supplier, with Polish-format package sizes handled',
+    async () => {
+      const { db, created } = fakeDb();
+      const summary = await importRawMaterialsXlsx(td('Plik z surowcami.xlsx'), 'merge', db);
+      expect(summary).toMatchObject({
+        rawCreated: 47,
+        rawUpdated: 0,
+        rawSkipped: 0,
+        rawDeleted: 0,
+        suppliersCreated: 28,
+        suppliersUpdated: 0,
+      });
+      expect(summary.warnings).toEqual([
+        'Wiersz 38 ("Sól spożywcza"): dostawca nieznany ("Nieznany") — surowiec zaimportowano bez dostawcy.',
+      ]);
 
-    const byName = new Map(created.raw.map((r) => [r.name, r]));
-    expect(byName.get('Alpha Bisabolol')).toMatchObject({
-      unit: 'kg',
-      moq: 5,
-      lastPurchasePriceNet: 655.54,
-      currency: 'PLN',
-      factorySupplied: false,
-    });
-    // "0,5-25" is a range: no MOQ, kept as a note instead.
-    const benzoesan = byName.get('Benzoesan Sodu')!;
-    expect(benzoesan.moq).toBeUndefined();
-    expect(benzoesan.notes).toBe('Wielkość opakowania: 0,5-25 kg');
-    expect(byName.get('Sól spożywcza')!.supplierIds).toEqual([]);
+      const byName = new Map(created.raw.map((r) => [r.name, r]));
+      expect(byName.get('Alpha Bisabolol')).toMatchObject({
+        unit: 'kg',
+        moq: 5,
+        lastPurchasePriceNet: 655.54,
+        currency: 'PLN',
+        factorySupplied: false,
+      });
+      // "0,5-25" is a range: no MOQ, kept as a note instead.
+      const benzoesan = byName.get('Benzoesan Sodu')!;
+      expect(benzoesan.moq).toBeUndefined();
+      expect(benzoesan.notes).toBe('Wielkość opakowania: 0,5-25 kg');
+      expect(byName.get('Sól spożywcza')!.supplierIds).toEqual([]);
 
-    const suppliers = new Map(created.suppliers.map((s) => [s.name, s]));
-    expect(suppliers.get('Impag')).toMatchObject({ type: 'raw', phone: '729122822' }); // "Impag " trimmed
-    expect(suppliers.get('Biomus')!.contactPerson).toBeUndefined(); // "Brak" is a placeholder
+      const suppliers = new Map(created.suppliers.map((s) => [s.name, s]));
+      expect(suppliers.get('Impag')).toMatchObject({ type: 'raw', phone: '729122822' }); // "Impag " trimmed
+      expect(suppliers.get('Biomus')!.contactPerson).toBeUndefined(); // "Brak" is a placeholder
 
-    for (const r of created.raw) {
-      expect(String(r.name).trim()).not.toBe('');
-      for (const key of ['moq', 'lastPurchasePriceNet'] as const) {
-        if (r[key] !== undefined) expect(Number.isFinite(r[key])).toBe(true);
+      for (const r of created.raw) {
+        expect(String(r.name).trim()).not.toBe('');
+        for (const key of ['moq', 'lastPurchasePriceNet'] as const) {
+          if (r[key] !== undefined) expect(Number.isFinite(r[key])).toBe(true);
+        }
       }
-    }
-  });
+    },
+  );
 
   fileIt('rejects a file without "Nazwa surowca" + "Dostawca" headers', async () => {
     await expect(
