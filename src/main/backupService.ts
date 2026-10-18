@@ -111,6 +111,14 @@ export async function runAutoBackup(
     if (!opts.force && fs.existsSync(target)) return null;
 
     const backup = await database.exportAll(app.getVersion());
+    // Without a Supabase session RLS returns empty lists, not an error. An
+    // empty file would replace today's good backup (locally and off-site) and,
+    // over a few logged-out days, push the good ones out of the rotation.
+    const core = [backup.suppliers, backup.rawMaterials, backup.components, backup.products];
+    if (core.every((rows) => rows.length === 0)) {
+      log.warn('[BACKUP] Auto backup skipped: the export is empty (no session?)');
+      return null;
+    }
     fs.mkdirSync(dir, { recursive: true });
     // Write via a temp file so a crash mid-write can't leave a truncated backup.
     const tmp = `${target}.tmp`;
