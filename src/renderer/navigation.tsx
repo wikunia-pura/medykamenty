@@ -34,7 +34,7 @@ export const HeaderNav: React.FC = () => {
         className="header-nav-btn"
         onClick={goBack}
         disabled={!canGoBack}
-        title={`${t.navBack} (Alt+←)`}
+        data-tooltip={`${t.navBack} (Alt+←)`}
         aria-label={t.navBack}
       >
         <IconChevronLeft size={14} />
@@ -44,7 +44,7 @@ export const HeaderNav: React.FC = () => {
         className="header-nav-btn"
         onClick={goForward}
         disabled={!canGoForward}
-        title={`${t.navForward} (Alt+→)`}
+        data-tooltip={`${t.navForward} (Alt+→)`}
         aria-label={t.navForward}
       >
         <IconChevronRight size={14} />

@@ -54,7 +54,8 @@ const OverageCell: React.FC<Props> = ({ pct, defaultPct, onCommit }) => {
             className="btn btn-sm soft-success"
             onClick={() => void commit(draft)}
             disabled={saving}
-            title={t.save}
+            data-tooltip={t.save}
+            aria-label={t.save}
           >
             <IconCheck size={12} />
           </button>
@@ -63,7 +64,8 @@ const OverageCell: React.FC<Props> = ({ pct, defaultPct, onCommit }) => {
             className="btn btn-sm soft-edit"
             onClick={() => void commit(undefined)}
             disabled={saving || pct === undefined}
-            title={t.overageResetToDefault}
+            data-tooltip={t.overageResetToDefault}
+            aria-label={t.overageResetToDefault}
           >
             <IconRefresh size={12} />
           </button>
@@ -72,7 +74,8 @@ const OverageCell: React.FC<Props> = ({ pct, defaultPct, onCommit }) => {
             className="btn btn-sm"
             onClick={() => setEditing(false)}
             disabled={saving}
-            title={t.cancel}
+            data-tooltip={t.cancel}
+            aria-label={t.cancel}
           >
             <IconClose size={12} />
           </button>
@@ -88,7 +91,7 @@ const OverageCell: React.FC<Props> = ({ pct, defaultPct, onCommit }) => {
       <div className="stock-cell">
         <span className="stock-qty">{effective}%</span>
         {inherited && (
-          <span className="tag stock-badge" title={t.overageInheritedTooltip}>
+          <span className="tag stock-badge" data-tooltip={t.overageInheritedTooltip}>
             {t.overageInherited}
           </span>
         )}
@@ -96,7 +99,8 @@ const OverageCell: React.FC<Props> = ({ pct, defaultPct, onCommit }) => {
           type="button"
           className="btn btn-sm soft-edit stock-edit-btn"
           onClick={startEdit}
-          title={t.overageEdit}
+          data-tooltip={t.overageEdit}
+          aria-label={t.overageEdit}
         >
           <IconEdit size={12} />
         </button>

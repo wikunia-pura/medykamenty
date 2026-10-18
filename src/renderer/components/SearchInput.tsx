@@ -45,8 +45,8 @@ const SearchInput: React.FC<Props> = ({
           type="button"
           className="search-input-clear"
           onClick={() => onChange('')}
-          aria-label="clear"
-          title="clear"
+          aria-label={t.searchClear}
+          data-tooltip={t.searchClear}
         >
           <IconClose size={12} />
         </button>

@@ -1,8 +1,9 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ShortageReportEntry, EmailBatch } from '../../shared/types';
 import { useT } from '../i18n';
 import type { T } from '../translations';
+import { placeFloating, useAnchoredPosition } from '../utils/floating';
 
 // "1 email" / "2 emaile" / "5 emaili" — Polish plural; English uses the first
 // two forms.
@@ -46,7 +47,6 @@ const PlanReportsPopover: React.FC<Props> = ({
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState<{ left: number; top: number } | null>(null);
 
   const cancelClose = () => {
     if (closeTimerRef.current !== null) {
@@ -62,40 +62,12 @@ const PlanReportsPopover: React.FC<Props> = ({
 
   useEffect(() => () => cancelClose(), []);
 
-  useLayoutEffect(() => {
-    if (!open) {
-      setCoords(null);
-      return;
-    }
-    const update = () => {
-      const trig = triggerRef.current;
-      if (!trig) return;
-      const trect = trig.getBoundingClientRect();
-      const pop = popoverRef.current;
-      const popHeight = pop?.offsetHeight ?? 200;
-      const popWidth = pop?.offsetWidth ?? 320;
-      const margin = 6;
-      const vh = window.innerHeight;
-      const vw = window.innerWidth;
-      const fitsBelow = trect.bottom + popHeight + margin <= vh;
-      const placeBelow = fitsBelow || trect.top < popHeight + margin;
-      let left = trect.left;
-      left = Math.max(8, Math.min(left, vw - popWidth - 8));
-      const top = placeBelow
-        ? trect.bottom + margin
-        : Math.max(8, trect.top - popHeight - margin);
-      setCoords({ left, top });
-    };
-    update();
-    const id = window.setTimeout(update, 0);
-    window.addEventListener('scroll', update, true);
-    window.addEventListener('resize', update);
-    return () => {
-      window.clearTimeout(id);
-      window.removeEventListener('scroll', update, true);
-      window.removeEventListener('resize', update);
-    };
-  }, [open]);
+  const coords = useAnchoredPosition(
+    open,
+    () =>
+      triggerRef.current ? placeFloating(triggerRef.current, popoverRef.current) : null,
+    true,
+  );
 
   const total = reports.length + batches.length;
 

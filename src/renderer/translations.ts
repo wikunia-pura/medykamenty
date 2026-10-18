@@ -73,6 +73,11 @@ export interface T {
   save: string;
   cancel: string;
   close: string;
+  sidebarExpand: string;
+  sidebarCollapse: string;
+  sidebarDropHere: string;
+  signOut: string;
+  searchClear: string;
   search: string;
   loading: string;
   noData: string;
@@ -925,6 +930,11 @@ const pl: T = {
   save: 'Zapisz',
   cancel: 'Anuluj',
   close: 'Zamknij',
+  sidebarExpand: 'Rozwiń menu',
+  sidebarCollapse: 'Zwiń menu',
+  sidebarDropHere: 'Przeciągnij tutaj',
+  signOut: 'Wyloguj',
+  searchClear: 'Wyczyść',
   search: 'Szukaj',
   loading: 'Ładowanie...',
   noData: 'Brak danych',
@@ -1821,6 +1831,11 @@ const en: T = {
   save: 'Save',
   cancel: 'Cancel',
   close: 'Close',
+  sidebarExpand: 'Expand menu',
+  sidebarCollapse: 'Collapse menu',
+  sidebarDropHere: 'Drop here',
+  signOut: 'Sign out',
+  searchClear: 'Clear',
   search: 'Search',
   loading: 'Loading...',
   noData: 'No data',

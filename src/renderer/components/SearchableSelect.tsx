@@ -1,7 +1,8 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '../i18n';
 import { IconCheck, IconChevronDown, IconSearch, IconClose } from './Icons';
+import { placeDropdown, useAnchoredPosition, useDismiss } from '../utils/floating';
 
 export interface SearchableSelectOption {
   value: string;
@@ -49,9 +50,6 @@ const SearchableSelect: React.FC<Props> = ({
   // not a mouse hover: hovering a half-visible last row would scroll the list,
   // put the next row under the cursor, make that one active, and so on.
   const scrollToActive = useRef(true);
-  const [coords, setCoords] = useState<{ left: number; top: number; width: number } | null>(
-    null,
-  );
 
   const selected = options.find((o) => o.value === value);
 
@@ -78,44 +76,12 @@ const SearchableSelect: React.FC<Props> = ({
     }
   }, [open, options, value]);
 
-  useLayoutEffect(() => {
-    if (!open) return;
-    const update = () => {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
-      const placeBelow = spaceBelow >= 200 || spaceBelow >= spaceAbove;
-      const top = placeBelow
-        ? rect.bottom + 4
-        : Math.max(8, rect.top - 4 - DROPDOWN_MAX_HEIGHT);
-      setCoords({ left: rect.left, top, width: rect.width });
-    };
-    update();
-    window.addEventListener('scroll', update, true);
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update, true);
-      window.removeEventListener('resize', update);
-    };
-  }, [open]);
+  const coords = useAnchoredPosition(open, () => {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    return rect ? placeDropdown(rect, DROPDOWN_MAX_HEIGHT, 200) : null;
+  });
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        popoverRef.current?.contains(target) ||
-        triggerRef.current?.contains(target)
-      )
-        return;
-      setOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-    };
-  }, [open]);
+  useDismiss(open, [popoverRef, triggerRef], () => setOpen(false), false);
 
   // Keep the active row scrolled into view.
   useEffect(() => {

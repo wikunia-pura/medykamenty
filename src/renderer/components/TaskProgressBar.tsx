@@ -1,9 +1,10 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { TaskInstance, TaskStatus } from '../../shared/types';
 import { useT } from '../i18n';
 import HoverTooltip from './HoverTooltip';
 import { IconCheck, IconClose, IconNote } from './Icons';
+import { placeFloating, useAnchoredPosition, useDismiss } from '../utils/floating';
 
 export type TaskAction =
   | { kind: 'setStatus'; status: TaskStatus }
@@ -43,67 +44,31 @@ const TaskProgressBar: React.FC<Props> = ({
   const trackRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const [openTaskIdx, setOpenTaskIdx] = useState<number | null>(null);
-  const [coords, setCoords] = useState<{ left: number; top: number } | null>(null);
+  const open = openTaskIdx !== null;
 
-  const closePopover = () => {
-    setOpenTaskIdx(null);
-    setCoords(null);
-  };
+  const closePopover = () => setOpenTaskIdx(null);
 
   // Position the popover under (or above, if no room) the clicked segment.
-  useLayoutEffect(() => {
-    if (openTaskIdx === null) return;
-    const update = () => {
+  const coords = useAnchoredPosition(
+    open,
+    () => {
       const track = trackRef.current;
-      if (!track) return;
+      if (!track || openTaskIdx === null) return null;
       // Segments are wrapped in HoverTooltip <span>; reach into the actual button.
       const wrapper = track.children[openTaskIdx] as HTMLElement | undefined;
       const seg = (wrapper?.querySelector('.task-progress-seg') as HTMLElement) ?? wrapper;
-      if (!seg) return;
-      const srect = seg.getBoundingClientRect();
-      const pop = popoverRef.current;
-      const popHeight = pop?.offsetHeight ?? 180;
-      const popWidth = pop?.offsetWidth ?? 260;
-      const vh = window.innerHeight;
-      const vw = window.innerWidth;
-      const margin = 6;
-      const fitsBelow = srect.bottom + popHeight + margin <= vh;
-      const top = fitsBelow
-        ? srect.bottom + margin
-        : Math.max(8, srect.top - popHeight - margin);
-      let left = srect.left + srect.width / 2 - popWidth / 2;
-      left = Math.max(8, Math.min(left, vw - popWidth - 8));
-      setCoords({ left, top });
-    };
-    update();
-    const id = window.setTimeout(update, 0);
-    window.addEventListener('scroll', update, true);
-    window.addEventListener('resize', update);
-    return () => {
-      window.clearTimeout(id);
-      window.removeEventListener('scroll', update, true);
-      window.removeEventListener('resize', update);
-    };
-  }, [openTaskIdx]);
+      if (!seg) return null;
+      return placeFloating(seg, popoverRef.current, {
+        align: 'center',
+        fallbackWidth: 260,
+        fallbackHeight: 180,
+      });
+    },
+    true,
+    openTaskIdx,
+  );
 
-  useEffect(() => {
-    if (openTaskIdx === null) return;
-    const onDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (popoverRef.current?.contains(target)) return;
-      if (trackRef.current?.contains(target)) return;
-      closePopover();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closePopover();
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [openTaskIdx]);
+  useDismiss(open, [popoverRef, trackRef], closePopover);
 
   const total = tasks.length;
 
@@ -299,7 +264,6 @@ const TaskProgressBar: React.FC<Props> = ({
                     type="button"
                     className="btn btn-sm task-action-btn task-action-note-btn"
                     onClick={() => void runAction(activeTask, { kind: 'editNote' })}
-                    title={activeTask.note ? t.taskEditNote : t.taskAddNote}
                   >
                     <IconNote size={12} />{' '}
                     {activeTask.note ? t.taskEditNote : t.taskAddNote}

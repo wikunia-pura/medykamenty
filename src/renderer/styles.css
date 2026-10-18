@@ -3275,10 +3275,11 @@ body.dark-mode .focus-bar-title-editable:hover {
   position: relative;
   display: inline-block;
 }
-/* Portal-based hover tooltip — escapes overflow:auto scroll containers. */
+/* Portal-based hover tooltip — escapes overflow:auto scroll containers.
+   Above modals, confirm dialogs and the task popover. */
 .hover-tooltip {
   position: fixed;
-  z-index: 1000;
+  z-index: 1200;
   min-width: 320px;
   max-width: 420px;
   padding: 12px 14px;
@@ -3289,7 +3290,8 @@ body.dark-mode .focus-bar-title-editable:hover {
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
   pointer-events: none;
 }
-/* One-line label for an icon-only button (components/IconButton.tsx) */
+/* One-line label for an icon-only button (components/IconButton.tsx) and for
+   any element with data-tooltip (components/TooltipLayer.tsx) */
 .hover-tooltip.hover-tooltip-compact {
   min-width: 0;
   max-width: 280px;
@@ -4989,7 +4991,6 @@ body.dark-mode * {
 .cost-status-pill.is-warn {
   background: color-mix(in srgb, var(--warning, #d97706) 12%, transparent);
   border-color: color-mix(in srgb, var(--warning, #d97706) 40%, var(--border));
-  cursor: help;
 }
 .cost-status-pill-num {
   font-weight: 700;
@@ -5162,7 +5163,6 @@ select.email-lang-select {
 
 /* Hover-tooltip trigger for ingredient sum % display */
 .recipe-sum-pct {
-  cursor: help;
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
@@ -7122,7 +7122,6 @@ body.dark-mode .prices-loading-banner {
   display: inline-flex;
   align-items: center;
   color: var(--text-muted);
-  cursor: help;
 }
 .price-history-icon:hover {
   color: var(--primary);

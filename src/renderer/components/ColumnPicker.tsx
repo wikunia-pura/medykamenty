@@ -1,7 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ColumnDef } from '../utils/useColumnPrefs';
 import { useT } from '../i18n';
+import { useAnchoredPosition, useDismiss } from '../utils/floating';
 
 interface Props {
   /** Columns in the user's current order. */
@@ -29,49 +30,15 @@ const ColumnPicker: React.FC<Props> = ({
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState<{ left: number; top: number } | null>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
 
-  useLayoutEffect(() => {
-    if (!open) return;
-    const update = () => {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const left = Math.max(8, rect.right - 260);
-      const top = rect.bottom + 4;
-      setCoords({ left, top });
-    };
-    update();
-    window.addEventListener('scroll', update, true);
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update, true);
-      window.removeEventListener('resize', update);
-    };
-  }, [open]);
+  const coords = useAnchoredPosition(open, () => {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    return rect ? { left: Math.max(8, rect.right - 260), top: rect.bottom + 4 } : null;
+  });
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        popoverRef.current?.contains(target) ||
-        triggerRef.current?.contains(target)
-      )
-        return;
-      setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  useDismiss(open, [popoverRef, triggerRef], () => setOpen(false));
 
   const onDragStart = (idx: number) => (e: React.DragEvent) => {
     setDragIdx(idx);
@@ -106,7 +73,7 @@ const ColumnPicker: React.FC<Props> = ({
         type="button"
         className="btn columns-toggle"
         onClick={() => setOpen((v) => !v)}
-        title={t.columnsConfigure}
+        data-tooltip={t.columnsConfigure}
       >
         ☰ {t.columns}
       </button>
@@ -155,7 +122,7 @@ const ColumnPicker: React.FC<Props> = ({
                       <button
                         type="button"
                         className="column-picker-width-reset"
-                        title={t.columnResetWidth}
+                        data-tooltip={t.columnResetWidth}
                         onClick={() => resetWidth(c.id)}
                       >
                         ↔ {t.columnResetWidthShort}

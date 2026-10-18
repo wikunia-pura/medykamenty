@@ -203,8 +203,9 @@ const Sidebar: React.FC<Props> = ({ current, onSelect, userEmail, onSignOut }) =
             type="button"
             className="sidebar-toggle"
             onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? t.sidebarExpand : t.sidebarCollapse}
+            data-tooltip={collapsed ? t.sidebarExpand : t.sidebarCollapse}
+            data-tooltip-placement="right"
           >
             {collapsed ? '›' : '‹'}
           </button>
@@ -230,7 +231,9 @@ const Sidebar: React.FC<Props> = ({ current, onSelect, userEmail, onSignOut }) =
                         hint ? `nav-item-drop-${hint}` : ''
                       }`}
                       onClick={() => onSelect(item.key)}
-                      title={item.label}
+                      // Labels are hidden in the collapsed sidebar.
+                      data-tooltip={collapsed ? item.label : undefined}
+                      data-tooltip-placement="right"
                       draggable
                       onDragStart={(e) => {
                         setDragKey(item.key);
@@ -276,7 +279,7 @@ const Sidebar: React.FC<Props> = ({ current, onSelect, userEmail, onSignOut }) =
                       applyDrop(null, g.key, 'after');
                     }}
                   >
-                    <span className="nav-label">Przeciągnij tutaj</span>
+                    <span className="nav-label">{t.sidebarDropHere}</span>
                   </div>
                 )}
               </div>
@@ -285,17 +288,19 @@ const Sidebar: React.FC<Props> = ({ current, onSelect, userEmail, onSignOut }) =
         </div>
         {userEmail && onSignOut && (
           <div className="sidebar-account">
-            <div className="sidebar-account-email" title={userEmail}>
+            <div className="sidebar-account-email" data-tooltip={userEmail}>
               {userEmail}
             </div>
             <button
               type="button"
               className="sidebar-account-signout"
               onClick={onSignOut}
-              title="Wyloguj"
+              aria-label={t.signOut}
+              data-tooltip={collapsed ? t.signOut : undefined}
+              data-tooltip-placement="right"
             >
               <span className="nav-icon">⎋</span>
-              <span className="nav-label">Wyloguj</span>
+              <span className="nav-label">{t.signOut}</span>
             </button>
           </div>
         )}

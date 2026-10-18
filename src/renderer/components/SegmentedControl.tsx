@@ -52,7 +52,7 @@ function SegmentedControl<T extends string>({
         return (
           <label
             key={o.value}
-            title={o.title}
+            data-tooltip={o.title}
             className={`segmented__option segmented__option--${o.tone ?? 'primary'}${
               selected ? ' is-selected' : ''
             }${disabled ? ' is-disabled' : ''}`}

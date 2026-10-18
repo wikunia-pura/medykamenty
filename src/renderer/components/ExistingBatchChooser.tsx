@@ -49,7 +49,7 @@ const ExistingBatchChooser: React.FC<Props> = ({
                     type="button"
                     className="existing-batch-row-btn"
                     onClick={() => onOpen(b)}
-                    title={t.existingBatchOpenAction}
+                    data-tooltip={t.existingBatchOpenAction}
                   >
                     <span className="existing-batch-row-main">
                       <span className="existing-batch-row-title">
@@ -91,7 +91,6 @@ const ExistingBatchChooser: React.FC<Props> = ({
             type="button"
             className="btn soft-edit"
             onClick={onCreateNew}
-            title={t.existingBatchCreateNewAction}
           >
             <IconPlus size={13} /> {t.existingBatchCreateNewAction}
           </button>

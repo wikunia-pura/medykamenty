@@ -226,7 +226,8 @@ const WorkflowTemplateEditorModal: React.FC<Props> = ({
                         type="button"
                         className="btn btn-sm soft-danger btn-icon-only"
                         onClick={() => removeTask(idx)}
-                        title={t.delete}
+                        data-tooltip={t.delete}
+                        aria-label={t.delete}
                       >
                         <IconClose size={12} />
                       </button>

@@ -26,7 +26,6 @@ const ExportImportButtons: React.FC<Props> = ({
         className="btn btn-export"
         onClick={onExport}
         disabled={busy || disableExport}
-        title={exportLabel}
       >
         <IconExport size={13} /> {exportLabel}
       </button>
@@ -34,7 +33,6 @@ const ExportImportButtons: React.FC<Props> = ({
         className="btn btn-import"
         onClick={onImport}
         disabled={busy}
-        title={importLabel}
       >
         <IconImport size={13} /> {importLabel}
       </button>

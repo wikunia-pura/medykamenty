@@ -274,7 +274,8 @@ const RecipeUnresolvedModal: React.FC<Props> = ({
               onClick={() =>
                 setExpanded(isExpanded ? null : { kind, name: item.name })
               }
-              title={t.recipeUnresolvedExpand}
+              data-tooltip={t.recipeUnresolvedExpand}
+              aria-label={t.recipeUnresolvedExpand}
             >
               {isExpanded ? '▾' : '▸'}
             </button>

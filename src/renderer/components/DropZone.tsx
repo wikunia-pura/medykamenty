@@ -95,7 +95,7 @@ const DropZone: React.FC<Props> = ({
                   className="clear"
                   role="button"
                   aria-label={removeFileLabel}
-                  title={removeFileLabel}
+                  data-tooltip={removeFileLabel}
                   onClick={(e) => {
                     e.stopPropagation();
                     onRemoveFile(f.path);

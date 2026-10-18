@@ -3,6 +3,7 @@ import Sidebar from './components/Sidebar';
 import Footer from './components/Footer';
 import UpdateNotification from './components/UpdateNotification';
 import BackupNotifier from './components/BackupNotifier';
+import TooltipLayer from './components/TooltipLayer';
 import ExistingBatchChooser from './components/ExistingBatchChooser';
 import { I18nProvider, useT } from './i18n';
 import { translations } from './translations';
@@ -582,6 +583,7 @@ const App: React.FC = () => {
           {/* Also on the login screen: without a session the exit backup is the
               one that fails, and that warning must not be swallowed. */}
           <BackupNotifier />
+          <TooltipLayer />
           <Login onSignedIn={handleSignedIn} />
         </div>
       </I18nProvider>
@@ -593,6 +595,7 @@ const App: React.FC = () => {
       <div className="app">
         <UpdateNotification />
         <BackupNotifier />
+        <TooltipLayer />
         {appError && (
           <div
             className="alert alert-error"

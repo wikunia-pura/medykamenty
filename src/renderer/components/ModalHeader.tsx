@@ -24,7 +24,7 @@ const ModalHeader: React.FC<Props> = ({ icon, title, subtitle, onClose, tone = '
           type="button"
           className="modal-close"
           onClick={onClose}
-          title={t.close}
+          data-tooltip={t.close}
           aria-label={t.close}
         >
           <IconClose size={16} />

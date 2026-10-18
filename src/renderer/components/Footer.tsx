@@ -82,7 +82,7 @@ const Footer: React.FC<Props> = ({ appVersion }) => {
               className="btn btn-sm app-footer-btn"
               onClick={() => applyZoom(zoom - ZOOM_STEP)}
               disabled={zoom <= ZOOM_MIN + 0.001}
-              title={t.zoomOut}
+              data-tooltip={t.zoomOut}
               aria-label={t.zoomOut}
             >
               −
@@ -91,7 +91,7 @@ const Footer: React.FC<Props> = ({ appVersion }) => {
               type="button"
               className="btn btn-sm app-footer-btn app-footer-zoom-value"
               onClick={() => applyZoom(1)}
-              title={t.zoomReset}
+              data-tooltip={t.zoomReset}
               aria-label={t.zoomReset}
             >
               {Math.round(zoom * 100)}%
@@ -101,7 +101,7 @@ const Footer: React.FC<Props> = ({ appVersion }) => {
               className="btn btn-sm app-footer-btn"
               onClick={() => applyZoom(zoom + ZOOM_STEP)}
               disabled={zoom >= ZOOM_MAX - 0.001}
-              title={t.zoomIn}
+              data-tooltip={t.zoomIn}
               aria-label={t.zoomIn}
             >
               +
@@ -112,7 +112,6 @@ const Footer: React.FC<Props> = ({ appVersion }) => {
             className="btn btn-sm app-footer-btn"
             onClick={checkUpdates}
             disabled={busy}
-            title={t.checkForUpdates}
           >
             {busy ? t.loading : t.checkForUpdates}
           </button>

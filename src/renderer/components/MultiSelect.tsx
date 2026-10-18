@@ -1,7 +1,8 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '../i18n';
 import { IconCheck, IconChevronDown, IconSearch, IconClose } from './Icons';
+import { placeDropdown, useAnchoredPosition, useDismiss } from '../utils/floating';
 
 export interface MultiSelectOption {
   value: string;
@@ -38,9 +39,6 @@ const MultiSelect: React.FC<Props> = ({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [coords, setCoords] = useState<{ left: number; top: number; width: number } | null>(
-    null,
-  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -63,46 +61,12 @@ const MultiSelect: React.FC<Props> = ({
     }
   }, [open]);
 
-  useLayoutEffect(() => {
-    if (!open) return;
-    const update = () => {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
-      const placeBelow = spaceBelow >= 240 || spaceBelow >= spaceAbove;
-      const top = placeBelow
-        ? rect.bottom + 4
-        : Math.max(8, rect.top - 4 - POPOVER_MAX_HEIGHT);
-      setCoords({ left: rect.left, top, width: rect.width });
-    };
-    update();
-    window.addEventListener('scroll', update, true);
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update, true);
-      window.removeEventListener('resize', update);
-    };
-  }, [open]);
+  const coords = useAnchoredPosition(open, () => {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    return rect ? placeDropdown(rect, POPOVER_MAX_HEIGHT, 240) : null;
+  });
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (popoverRef.current?.contains(target) || triggerRef.current?.contains(target))
-        return;
-      setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  useDismiss(open, [popoverRef, triggerRef], () => setOpen(false));
 
   const toggle = (value: string) => {
     onChange(
