@@ -56,6 +56,7 @@ import { useEscapeKey } from '../utils/useEscapeKey';
 import { formatPrepareDate } from '../utils/warehouseMail';
 import { localDateIso } from '../../shared/dates';
 import HoverTooltip from '../components/HoverTooltip';
+import { appLocale } from '../utils/format';
 
 interface Props {
   selectedPlanId: string;
@@ -849,9 +850,9 @@ const ShortageReportView: React.FC<Props> = ({
       detail:
         r.required != null
           ? t.depShortageDetailReport
-              .replace('{required}', r.required.toLocaleString())
-              .replace('{available}', r.available.toLocaleString())
-              .replace('{shortage}', (r.shortage ?? 0).toLocaleString())
+              .replace('{required}', r.required.toLocaleString(appLocale()))
+              .replace('{available}', r.available.toLocaleString(appLocale()))
+              .replace('{shortage}', (r.shortage ?? 0).toLocaleString(appLocale()))
           : t.depShortageSubstitutedWith.replace('{name}', r.substitutedWithName ?? '—'),
       candidates: buildSubstituteCandidates(components, r.componentId),
     }));
@@ -1123,19 +1124,19 @@ const ShortageReportView: React.FC<Props> = ({
                           {b.note && <div className="hint">{b.note}</div>}
                         </td>
                         <td className="num">
-                          {b.qty.toLocaleString()} {b.unit}
+                          {b.qty.toLocaleString(appLocale())} {b.unit}
                         </td>
                         <td>
                           <span className="stock-batch-flag">
                             {b.effectiveExpiry
-                              ? new Date(b.effectiveExpiry).toLocaleDateString()
+                              ? new Date(b.effectiveExpiry).toLocaleDateString(appLocale())
                               : '—'}
                           </span>
                           {retested && (
                             <div className="hint">
                               {t.expiryOriginal}:{' '}
                               {b.originalExpiry
-                                ? new Date(b.originalExpiry).toLocaleDateString()
+                                ? new Date(b.originalExpiry).toLocaleDateString(appLocale())
                                 : '—'}
                             </div>
                           )}
@@ -1286,7 +1287,7 @@ const ShortageReportView: React.FC<Props> = ({
                     <span className="tag success">
                       <IconCheck size={11} /> {t.mailSentBadge}{' '}
                       <span className="hint" style={{ marginLeft: 4 }}>
-                        {new Date(emailMatch.email.sentAt!).toLocaleString()}
+                        {new Date(emailMatch.email.sentAt!).toLocaleString(appLocale())}
                       </span>
                     </span>
                   )}
@@ -1294,7 +1295,7 @@ const ShortageReportView: React.FC<Props> = ({
                     <span className="tag success">
                       <IconCheck size={11} /> {t.receivedBadge}{' '}
                       <span className="hint" style={{ marginLeft: 4 }}>
-                        {new Date(receipt.receivedAt).toLocaleString()}
+                        {new Date(receipt.receivedAt).toLocaleString(appLocale())}
                       </span>
                     </span>
                   )}
@@ -1683,7 +1684,7 @@ const ShortageReportView: React.FC<Props> = ({
                         <span className="hint">—</span>
                       )}
                     </td>
-                    <td className="hint">{new Date(e.computedAt).toLocaleString()}</td>
+                    <td className="hint">{new Date(e.computedAt).toLocaleString(appLocale())}</td>
                     <td>
                       <ShortageReportTooltip entry={e} batches={batches} />
                     </td>
@@ -1769,7 +1770,7 @@ const ShortageReportView: React.FC<Props> = ({
         <ConfirmDialog
           message={`${t.deleteReportConfirm}: ${confirmDelete.reportName} (${new Date(
             confirmDelete.computedAt,
-          ).toLocaleString()})?`}
+          ).toLocaleString(appLocale())})?`}
           onConfirm={onConfirmDelete}
           onCancel={() => setConfirmDelete(null)}
           danger
@@ -1888,9 +1889,9 @@ const ShortageReportView: React.FC<Props> = ({
             name: r.componentName,
             consumedBy: r.consumedBy,
             detail: t.depShortageDetailReport
-              .replace('{required}', (r.required ?? 0).toLocaleString())
-              .replace('{available}', r.available.toLocaleString())
-              .replace('{shortage}', (r.shortage ?? 0).toLocaleString()),
+              .replace('{required}', (r.required ?? 0).toLocaleString(appLocale()))
+              .replace('{available}', r.available.toLocaleString(appLocale()))
+              .replace('{shortage}', (r.shortage ?? 0).toLocaleString(appLocale())),
             candidates: buildSubstituteCandidates(components, r.componentId),
           }))}
           onCancel={() => setPendingDeps(null)}

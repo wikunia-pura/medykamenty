@@ -4,6 +4,7 @@ import type { ShortageReportEntry, EmailBatch } from '../../shared/types';
 import { useT } from '../i18n';
 import type { T } from '../translations';
 import { placeFloating, useAnchoredPosition } from '../utils/floating';
+import { appLocale } from '../utils/format';
 
 // "1 email" / "2 emaile" / "5 emaili" — Polish plural; English uses the first
 // two forms.
@@ -117,7 +118,7 @@ const PlanReportsPopover: React.FC<Props> = ({
                       >
                         <span className="plan-reports-item-name">{e.planName}</span>
                         <span className="plan-reports-item-meta">
-                          {new Date(e.computedAt).toLocaleString()}
+                          {new Date(e.computedAt).toLocaleString(appLocale())}
                         </span>
                       </button>
                     </li>
@@ -142,7 +143,7 @@ const PlanReportsPopover: React.FC<Props> = ({
                           {emailCountLabel(t, b.emails.length)}
                         </span>
                         <span className="plan-reports-item-meta">
-                          {new Date(b.generatedAt).toLocaleString()}
+                          {new Date(b.generatedAt).toLocaleString(appLocale())}
                         </span>
                       </button>
                     </li>

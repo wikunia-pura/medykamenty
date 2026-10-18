@@ -5,6 +5,7 @@ import SegmentedControl from './SegmentedControl';
 import { IconHistory } from './Icons';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import type { ExpiredBatchRef } from '../../shared/types';
+import { appLocale } from '../utils/format';
 
 interface Props {
   batches: ExpiredBatchRef[];
@@ -17,7 +18,7 @@ interface Props {
 function fmtDate(iso: string | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString();
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(appLocale());
 }
 
 // Shown before a shortage report / max-producible computation when the involved
@@ -82,7 +83,7 @@ const ExpiredStockModal: React.FC<Props> = ({ batches, onCancel, onConfirm }) =>
                         {b.note && <div className="hint">{b.note}</div>}
                       </td>
                       <td className="num">
-                        {b.qty.toLocaleString()} {b.unit}
+                        {b.qty.toLocaleString(appLocale())} {b.unit}
                       </td>
                       <td>
                         <span className="stock-batch-flag">{fmtDate(b.effectiveExpiry)}</span>

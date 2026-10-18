@@ -7,6 +7,7 @@ import IconButton from './IconButton';
 import type { T } from '../translations';
 import type { StockBatch, StockSource } from '../../shared/types';
 import { effectiveExpiry, isExpired, daysUntilExpiry } from '../../shared/expiry';
+import { appLocale } from '../utils/format';
 
 interface Props {
   qty?: number;
@@ -46,7 +47,7 @@ function batchCountLabel(t: T, n: number): string {
 function fmtDate(iso: string | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString();
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(appLocale());
 }
 
 // Renders the catalog stock value with a source badge (manual / import) and an
@@ -139,8 +140,8 @@ const StockCell: React.FC<Props> = ({
     ? Math.min(...soonBatches.map((b) => daysUntilExpiry(b) ?? SOON_DAYS))
     : undefined;
   const hasNote = !!note && note.trim() !== '';
-  const dateLabel = updatedAt ? new Date(updatedAt).toLocaleString() : undefined;
-  const qtyLabel = (n: number) => `${n.toLocaleString()} ${unit}`;
+  const dateLabel = updatedAt ? new Date(updatedAt).toLocaleString(appLocale()) : undefined;
+  const qtyLabel = (n: number) => `${n.toLocaleString(appLocale())} ${unit}`;
 
   // The list shows just the total, the batch count (coloured when a batch is
   // expired or close to it) and a note mark; everything else — the batches

@@ -37,6 +37,7 @@ import UnmatchedRowModal, { type ResolveAction } from '../components/UnmatchedRo
 import BulkUnmatchedModal from '../components/BulkUnmatchedModal';
 import SegmentedControl from '../components/SegmentedControl';
 import HoverTooltip from '../components/HoverTooltip';
+import { appLocale } from '../utils/format';
 
 interface Props {
   onNavigate?: (key: ViewKey) => void;
@@ -966,7 +967,7 @@ const StockImport: React.FC<Props> = ({ onNavigate, taskBanner }) => {
     const expanded = kind === 'raw' ? rawExpanded : compExpanded;
     const setExpanded = kind === 'raw' ? setRawExpanded : setCompExpanded;
     const title = kind === 'raw' ? t.rawMaterials : t.components;
-    const importedAt = new Date(snapshot.importedAt).toLocaleString();
+    const importedAt = new Date(snapshot.importedAt).toLocaleString(appLocale());
     const unmatched = rows.filter(isUnmatched).length;
     return (
       <div className="card">
@@ -1058,7 +1059,7 @@ const StockImport: React.FC<Props> = ({ onNavigate, taskBanner }) => {
               <p className="bsx-banner-subtitle">{t.bsxFetchStockSubtitle}</p>
               {lastBsxAt && (
                 <div className="bsx-banner-meta">
-                  {t.bsxLastFetched}: {new Date(lastBsxAt).toLocaleString()}
+                  {t.bsxLastFetched}: {new Date(lastBsxAt).toLocaleString(appLocale())}
                 </div>
               )}
               {!bsxConfigured && <div className="bsx-banner-warning">{t.bsxNotConfigured}</div>}
@@ -1479,7 +1480,7 @@ const StockConflictModal: React.FC<StockConflictModalProps> = ({
   };
 
   const fmtQty = (qty: number | undefined, unit?: string) =>
-    qty === undefined ? '—' : `${qty.toLocaleString()}${unit ? ` ${unit}` : ''}`;
+    qty === undefined ? '—' : `${qty.toLocaleString(appLocale())}${unit ? ` ${unit}` : ''}`;
 
   return (
     <div className="modal-overlay" onClick={onCancel}>
@@ -1522,7 +1523,7 @@ const StockConflictModal: React.FC<StockConflictModalProps> = ({
                         {fmtQty(c.currentQty, c.unit)}
                         {c.currentUpdatedAt && (
                           <div className="hint" style={{ fontSize: 11 }}>
-                            {new Date(c.currentUpdatedAt).toLocaleDateString()}
+                            {new Date(c.currentUpdatedAt).toLocaleDateString(appLocale())}
                           </div>
                         )}
                       </td>

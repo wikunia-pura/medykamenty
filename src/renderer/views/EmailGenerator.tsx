@@ -37,6 +37,7 @@ import {
 import Toggle from '../components/Toggle';
 import IconButton from '../components/IconButton';
 import ModalHeader from '../components/ModalHeader';
+import { appLocale } from '../utils/format';
 
 interface Props {
   defaultLanguage: Lang;
@@ -859,7 +860,7 @@ const EmailGenerator: React.FC<Props> = ({
               ) : null}
               {isSent && (
                 <div className="hint" style={{ marginTop: 6 }}>
-                  {t.sentAtLabel}: {new Date(e.sentAt!).toLocaleString()}
+                  {t.sentAtLabel}: {new Date(e.sentAt!).toLocaleString(appLocale())}
                 </div>
               )}
             </div>
@@ -1137,7 +1138,7 @@ const EmailGenerator: React.FC<Props> = ({
                           </div>
                         </td>
                         <td className="hint">
-                          {new Date(b.generatedAt).toLocaleString()}
+                          {new Date(b.generatedAt).toLocaleString(appLocale())}
                         </td>
                         <td>
                           <HoverTooltip
@@ -1218,7 +1219,7 @@ const EmailGenerator: React.FC<Props> = ({
         <ConfirmDialog
           message={`${t.deleteBatchConfirm}: ${confirmDelete.reportName} (${new Date(
             confirmDelete.generatedAt,
-          ).toLocaleString()})?`}
+          ).toLocaleString(appLocale())})?`}
           onConfirm={onConfirmDeleteBatch}
           onCancel={() => setConfirmDelete(null)}
           danger

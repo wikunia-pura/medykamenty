@@ -58,6 +58,7 @@ import {
   formatStats,
   ImportSaveError,
 } from '../utils/exportImport';
+import { appLocale } from '../utils/format';
 
 const PRIMARY_TYPES: ComponentType[] = [
   'tube',
@@ -381,7 +382,7 @@ const Components: React.FC<Props> = ({ kind = 'primary' }) => {
         return (
           <td key={id} className="num">
             {c.capacity !== undefined
-              ? `${c.capacity.toLocaleString()} ${
+              ? `${c.capacity.toLocaleString(appLocale())} ${
                   (c.capacityUnit ?? 'units') === 'units' ? t.unitUnits : c.capacityUnit
                 }`
               : ''}
@@ -412,7 +413,7 @@ const Components: React.FC<Props> = ({ kind = 'primary' }) => {
                     <li key={`${d.componentId}-${i}`}>
                       <span className="shortage-tooltip-name">{target.name}</span>
                       <span className="list-tooltip-amount">
-                        {d.consumption.toLocaleString()} {unitLabel}
+                        {d.consumption.toLocaleString(appLocale())} {unitLabel}
                       </span>
                     </li>
                   );
@@ -1893,7 +1894,7 @@ const MagazynStockDiffModal: React.FC<MagazynStockDiffModalProps> = ({
       return next;
     });
 
-  const fmt = (n?: number) => (n === undefined ? '—' : n.toLocaleString());
+  const fmt = (n?: number) => (n === undefined ? '—' : n.toLocaleString(appLocale()));
 
   return (
     <div className="modal-overlay" onClick={onCancel}>

@@ -37,6 +37,7 @@ import TaskNoteDialog from '../components/TaskNoteDialog';
 import TaskProgressBar, { type TaskAction } from '../components/TaskProgressBar';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import type { T } from '../translations';
+import { appLocale } from '../utils/format';
 
 // "1 email" / "2 emaile" / "5 emaili" — Polish plural; English uses the
 // first two forms.
@@ -697,7 +698,7 @@ const OrderDetails: React.FC<Props> = ({
                       </div>
                     </td>
                     <td className="hint">
-                      {new Date(r.computedAt).toLocaleString()}
+                      {new Date(r.computedAt).toLocaleString(appLocale())}
                     </td>
                     <td>
                       <ShortageReportTooltip entry={r} batches={batches} />
@@ -883,7 +884,7 @@ const OrderDetails: React.FC<Props> = ({
                       </div>
                     </td>
                     <td className="hint">
-                      {new Date(b.generatedAt).toLocaleString()}
+                      {new Date(b.generatedAt).toLocaleString(appLocale())}
                     </td>
                     <td>
                       <HoverTooltip
@@ -1010,7 +1011,7 @@ const OrderDetails: React.FC<Props> = ({
           options={reports.map((r) => ({
             id: r.id,
             label: r.reportName,
-            sub: new Date(r.computedAt).toLocaleString(),
+            sub: new Date(r.computedAt).toLocaleString(appLocale()),
           }))}
           onCancel={() => setPickingTaskTarget(null)}
           onPick={(id) => {
@@ -1035,7 +1036,7 @@ const OrderDetails: React.FC<Props> = ({
           options={batches.map((b) => ({
             id: b.id,
             label: b.batchName || b.reportName,
-            sub: `${new Date(b.generatedAt).toLocaleString()} · ${emailCountLabel(
+            sub: `${new Date(b.generatedAt).toLocaleString(appLocale())} · ${emailCountLabel(
               t,
               b.emails.length,
             )}`,
@@ -1164,7 +1165,7 @@ const OrderDetails: React.FC<Props> = ({
         <ConfirmDialog
           message={`${t.deleteBatchConfirm}: ${confirmDeleteBatch.reportName} (${new Date(
             confirmDeleteBatch.generatedAt,
-          ).toLocaleString()})?`}
+          ).toLocaleString(appLocale())})?`}
           danger
           onConfirm={async () => {
             const id = confirmDeleteBatch.id;

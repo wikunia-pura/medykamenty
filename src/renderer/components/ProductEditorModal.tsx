@@ -12,6 +12,7 @@ import RecipeEditor from './RecipeEditor';
 import NumberInput from './NumberInput';
 import { IconPlus, IconEdit, IconEye } from './Icons';
 import { useEscapeKey } from '../utils/useEscapeKey';
+import { appLocale } from '../utils/format';
 
 type Tab = 'basics' | 'ingredients' | 'packaging' | 'packingScheme';
 
@@ -88,13 +89,13 @@ const ProductEditorModal: React.FC<Props> = ({
             {editing.createdAt && (
               <span>
                 <span className="hint">{t.planCreatedAt}:</span>{' '}
-                {new Date(editing.createdAt).toLocaleString()}
+                {new Date(editing.createdAt).toLocaleString(appLocale())}
               </span>
             )}
             {editing.updatedAt && (
               <span>
                 <span className="hint">{t.planUpdatedAt}:</span>{' '}
-                {new Date(editing.updatedAt).toLocaleString()}
+                {new Date(editing.updatedAt).toLocaleString(appLocale())}
               </span>
             )}
           </div>

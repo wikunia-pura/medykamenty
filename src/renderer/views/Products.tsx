@@ -42,6 +42,7 @@ import {
   formatStats,
   ImportSaveError,
 } from '../utils/exportImport';
+import { appLocale } from '../utils/format';
 
 const errorMessage = (err: unknown): string =>
   err instanceof Error ? err.message : String(err);
@@ -189,7 +190,7 @@ const Products: React.FC = () => {
                       {rawName(it.rawMaterialId)}
                     </span>
                     <span className="list-tooltip-amount">
-                      {(it.percentage ?? 0).toLocaleString()} %
+                      {(it.percentage ?? 0).toLocaleString(appLocale())} %
                     </span>
                   </li>
                 ))}
@@ -222,7 +223,7 @@ const Products: React.FC = () => {
                     <span className="list-tooltip-amount">
                       {t.qtyPerPackUnit.replace(
                         '{qty}',
-                        (pp.qtyPerUnit ?? 0).toLocaleString(),
+                        (pp.qtyPerUnit ?? 0).toLocaleString(appLocale()),
                       )}
                     </span>
                   </li>
@@ -277,7 +278,7 @@ const Products: React.FC = () => {
                             (isMass || unit !== 'units'
                               ? (tt.consumption ?? 0)
                               : 1
-                            ).toLocaleString(),
+                            ).toLocaleString(appLocale()),
                           )
                           .replace('{unit}', unitLabel)}
                       </span>

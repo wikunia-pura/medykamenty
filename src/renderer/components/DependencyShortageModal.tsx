@@ -7,6 +7,7 @@ import { IconInfo } from './Icons';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import type { PackagingComponent } from '../../shared/types';
 import { isSecondaryComponent } from '../../shared/types';
+import { appLocale } from '../utils/format';
 
 // Substitution candidates for a missing packaging component: other secondary
 // components of the SAME "typ opakowania" with a compatible capacity unit —
@@ -36,7 +37,7 @@ export function buildSubstituteCandidates(
       return {
         value: c.id,
         label: c.name,
-        hint: `${(c.capacity ?? 0).toLocaleString()} ${unit === 'units' ? 'szt.' : unit}`,
+        hint: `${(c.capacity ?? 0).toLocaleString(appLocale())} ${unit === 'units' ? 'szt.' : unit}`,
       };
     });
 }

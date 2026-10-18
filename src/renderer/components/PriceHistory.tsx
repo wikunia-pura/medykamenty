@@ -3,6 +3,7 @@ import { useT, useLang } from '../i18n';
 import HoverTooltip from './HoverTooltip';
 import { IconHistory } from './Icons';
 import type { PriceHistoryEntry } from '../../shared/types';
+import { localeFor } from '../utils/format';
 
 interface ListProps {
   history?: PriceHistoryEntry[];
@@ -16,7 +17,7 @@ interface ListProps {
 export const PriceHistoryList: React.FC<ListProps> = ({ history, fallbackCurrency }) => {
   const t = useT();
   const lang = useLang();
-  const locale = lang === 'pl' ? 'pl-PL' : 'en-US';
+  const locale = localeFor(lang);
   const entries = history ?? [];
 
   if (entries.length === 0) {

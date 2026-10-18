@@ -5,6 +5,7 @@ import { PriceHistoryTooltip } from './PriceHistory';
 import { IconEdit, IconCheck, IconClose } from './Icons';
 import IconButton from './IconButton';
 import type { PriceHistoryEntry } from '../../shared/types';
+import { localeFor } from '../utils/format';
 
 interface Props {
   price?: number;
@@ -36,7 +37,7 @@ const PriceCell: React.FC<Props> = ({
 }) => {
   const t = useT();
   const lang = useLang();
-  const locale = lang === 'pl' ? 'pl-PL' : 'en-US';
+  const locale = localeFor(lang);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<number | undefined>(price);
   const [saving, setSaving] = useState(false);

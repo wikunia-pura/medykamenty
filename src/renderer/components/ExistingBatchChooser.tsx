@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import ModalHeader from './ModalHeader';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import { IconArrowLeft, IconClose, IconMail, IconPlus } from './Icons';
+import { appLocale } from '../utils/format';
 
 interface Props {
   batches: EmailBatch[];
@@ -61,7 +62,7 @@ const ExistingBatchChooser: React.FC<Props> = ({
                         )}
                       </span>
                       <span className="hint existing-batch-row-meta">
-                        {new Date(b.generatedAt).toLocaleString()}
+                        {new Date(b.generatedAt).toLocaleString(appLocale())}
                       </span>
                     </span>
                     <span className="existing-batch-row-stats">

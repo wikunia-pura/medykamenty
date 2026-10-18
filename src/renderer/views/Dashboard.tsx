@@ -16,6 +16,7 @@ import HoverTooltip from '../components/HoverTooltip';
 import type { T } from '../translations';
 import TaskProgressBar, { type TaskAction } from '../components/TaskProgressBar';
 import drugsUrl from '../assets/drugs2.webp';
+import { appLocale } from '../utils/format';
 
 interface Props {
   onNavigate: (key: ViewKey) => void;
@@ -168,7 +169,7 @@ const Dashboard: React.FC<Props> = ({
   const topShortages = shortageLines.slice(0, 8);
   const moreShortages = Math.max(0, shortageLines.length - topShortages.length);
   const reportDate = latestReport
-    ? new Date(latestReport.computedAt).toLocaleDateString()
+    ? new Date(latestReport.computedAt).toLocaleDateString(appLocale())
     : '';
 
   const fmt = (n: number, unit: ShortageLine['unit']) => n.toFixed(unit === 'pcs' ? 0 : 2);

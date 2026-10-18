@@ -22,6 +22,7 @@ import ProductEditorModal from '../components/ProductEditorModal';
 import PriceCell from '../components/PriceCell';
 import IconButton from '../components/IconButton';
 import { IconRefresh, IconChevronDown } from '../components/Icons';
+import { localeFor } from '../utils/format';
 
 interface Props {
   onNavigate?: (key: ViewKey) => void;
@@ -84,7 +85,7 @@ const saveState = (state: PersistedState) => {
 const CostCalculatorView: React.FC<Props> = ({ onNavigate }) => {
   const t = useT();
   const lang = useLang();
-  const locale = lang === 'pl' ? 'pl-PL' : 'en-US';
+  const locale = localeFor(lang);
   const [plans, setPlans] = useState<ProductionPlan[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [rawMaterials, setRawMaterials] = useState<RawMaterial[]>([]);

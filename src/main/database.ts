@@ -61,7 +61,9 @@ const DEFAULT_SETTINGS: AppSettings = {
 };
 
 function defaultReportName(planName: string, computedAt: string): string {
-  const stamp = new Date(computedAt).toLocaleString();
+  // Fixed locale: the name is stored with the report, so it must not depend
+  // on the language of the machine that happened to compute it.
+  const stamp = new Date(computedAt).toLocaleString('pl-PL');
   return `${planName} — ${stamp}`;
 }
 

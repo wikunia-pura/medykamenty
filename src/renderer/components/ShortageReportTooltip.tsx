@@ -8,6 +8,7 @@ import type {
 import HoverTooltip from './HoverTooltip';
 import { IconCheck } from './Icons';
 import type { T } from '../translations';
+import { appLocale } from '../utils/format';
 
 // Polish plural ("1 pozycja" / "2 pozycje" / "5 pozycji"); English uses the
 // first two forms. `forms` are the three translated templates with {n}.
@@ -163,13 +164,13 @@ const ShortageReportTooltip: React.FC<Props> = ({ entry, batches }) => {
                   {s.sentAt && (
                     <span className="tag success">
                       <IconCheck size={10} /> {t.mailSentBadge}{' '}
-                      {new Date(s.sentAt).toLocaleDateString()}
+                      {new Date(s.sentAt).toLocaleDateString(appLocale())}
                     </span>
                   )}
                   {s.receivedAt && (
                     <span className="tag success" style={{ marginLeft: 4 }}>
                       <IconCheck size={10} /> {t.receivedBadge}{' '}
-                      {new Date(s.receivedAt).toLocaleDateString()}
+                      {new Date(s.receivedAt).toLocaleDateString(appLocale())}
                     </span>
                   )}
                 </span>

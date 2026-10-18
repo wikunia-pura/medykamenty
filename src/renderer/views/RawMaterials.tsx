@@ -56,6 +56,7 @@ import {
   formatStats,
   ImportSaveError,
 } from '../utils/exportImport';
+import { appLocale } from '../utils/format';
 
 const UNITS: Unit[] = ['kg', 'g', 'l', 'ml'];
 
@@ -1318,7 +1319,7 @@ const RawMaterials: React.FC = () => {
                         {t.stock}:{' '}
                         {(editing.stockBatches ?? [])
                           .reduce((s, b) => s + (b.qty ?? 0), 0)
-                          .toLocaleString()}{' '}
+                          .toLocaleString(appLocale())}{' '}
                         {editing.unit}
                       </span>
                     )}
@@ -1661,11 +1662,11 @@ const BatchTooltip: React.FC<{
         {batches.map((b, i) => (
           <li key={i}>
             <span className="stock-batch-qty">
-              {b.qty.toLocaleString()} {unit}
+              {b.qty.toLocaleString(appLocale())} {unit}
             </span>
             <span className="stock-batch-exp">
               {b.retestExpiryDate || b.expiryDate
-                ? `${t.expiry}: ${new Date((b.retestExpiryDate ?? b.expiryDate) as string).toLocaleDateString()}`
+                ? `${t.expiry}: ${new Date((b.retestExpiryDate ?? b.expiryDate) as string).toLocaleDateString(appLocale())}`
                 : t.noExpiry}
             </span>
           </li>
@@ -1712,7 +1713,7 @@ const RawStockDiffModal: React.FC<RawStockDiffModalProps> = ({ analysis, onCance
       return next;
     });
 
-  const fmt = (n?: number) => (n === undefined ? '—' : n.toLocaleString());
+  const fmt = (n?: number) => (n === undefined ? '—' : n.toLocaleString(appLocale()));
 
   return (
     <div className="modal-overlay" onClick={onCancel}>

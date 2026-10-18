@@ -19,6 +19,7 @@ import DependencyShortageModal, {
 } from '../components/DependencyShortageModal';
 import { IconRefresh, IconChevronDown } from '../components/Icons';
 import HoverTooltip from '../components/HoverTooltip';
+import { appLocale, localeFor } from '../utils/format';
 
 const errorMessage = (err: unknown): string =>
   err instanceof Error ? err.message : String(err);
@@ -99,7 +100,7 @@ const fmtPerUnit = (b: Bottleneck, unitsShort: string): string =>
 const MaxProducibleView: React.FC = () => {
   const t = useT();
   const lang = useLang();
-  const locale = lang === 'pl' ? 'pl-PL' : 'en-US';
+  const locale = localeFor(lang);
   const [products, setProducts] = useState<Product[]>([]);
   const [rawMaterials, setRawMaterials] = useState<RawMaterial[]>([]);
   const [components, setComponents] = useState<PackagingComponent[]>([]);
@@ -700,8 +701,8 @@ const MaxProducibleView: React.FC = () => {
             name: r.componentName,
             consumedBy: r.consumedBy,
             detail: t.depShortageDetailMax
-              .replace('{available}', r.available.toLocaleString())
-              .replace('{maxUnits}', (r.maxUnits ?? 0).toLocaleString()),
+              .replace('{available}', r.available.toLocaleString(appLocale()))
+              .replace('{maxUnits}', (r.maxUnits ?? 0).toLocaleString(appLocale())),
             candidates: buildSubstituteCandidates(components, r.componentId),
           }))}
           onCancel={() => {

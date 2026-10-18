@@ -12,6 +12,7 @@ import NumberInput from './NumberInput';
 import { IconPlus, IconClose, IconEdit, IconEye } from './Icons';
 import IconButton from './IconButton';
 import { useEscapeKey } from '../utils/useEscapeKey';
+import { appLocale } from '../utils/format';
 
 interface Props {
   editing: Partial<ProductionPlan>;
@@ -152,13 +153,13 @@ const PlanEditorModal: React.FC<Props> = ({
             {editing.createdAt && (
               <span>
                 <span className="hint">{t.planCreatedAt}:</span>{' '}
-                {new Date(editing.createdAt).toLocaleString()}
+                {new Date(editing.createdAt).toLocaleString(appLocale())}
               </span>
             )}
             {editing.updatedAt && (
               <span>
                 <span className="hint">{t.planUpdatedAt}:</span>{' '}
-                {new Date(editing.updatedAt).toLocaleString()}
+                {new Date(editing.updatedAt).toLocaleString(appLocale())}
               </span>
             )}
           </div>
@@ -202,7 +203,7 @@ const PlanEditorModal: React.FC<Props> = ({
                   <>
                     {items.length > 0 && (
                       <span className="tag">
-                        Σ {totalUnits.toLocaleString()} {t.unitsShort}
+                        Σ {totalUnits.toLocaleString(appLocale())} {t.unitsShort}
                       </span>
                     )}
                     {!readOnly && (
@@ -301,7 +302,7 @@ const PlanEditorModal: React.FC<Props> = ({
                             >
                               {t.planItemBelowMoqWarning.replace(
                                 '{moq}',
-                                moq!.toLocaleString(),
+                                moq!.toLocaleString(appLocale()),
                               )}
                             </div>
                           )}

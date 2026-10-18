@@ -1,6 +1,7 @@
 import React, { createContext, useContext } from 'react';
 import { translations, T } from './translations';
 import type { Lang } from '../shared/types';
+import { setAppLocale } from './utils/format';
 
 interface I18nContextValue {
   lang: Lang;
@@ -15,6 +16,8 @@ export const I18nProvider: React.FC<{
   setLang: (lang: Lang) => void;
   children: React.ReactNode;
 }> = ({ lang, setLang, children }) => {
+  // Set before the children render, so their formatting already uses it.
+  setAppLocale(lang);
   const value: I18nContextValue = {
     lang,
     t: translations[lang],

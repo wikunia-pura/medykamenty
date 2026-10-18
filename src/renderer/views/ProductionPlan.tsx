@@ -34,6 +34,7 @@ import {
   ImportSaveError,
 } from '../utils/exportImport';
 import { localDateIso } from '../../shared/dates';
+import { appLocale } from '../utils/format';
 
 const errorMessage = (err: unknown): string =>
   err instanceof Error ? err.message : String(err);
@@ -535,7 +536,7 @@ const ProductionPlanView: React.FC<Props> = ({
                                     {productName(it.productId)}
                                   </span>
                                   <span className="list-tooltip-amount">
-                                    {it.qtyUnits.toLocaleString()} {t.unitsShort}
+                                    {it.qtyUnits.toLocaleString(appLocale())} {t.unitsShort}
                                   </span>
                                 </li>
                               ))}
@@ -566,7 +567,7 @@ const ProductionPlanView: React.FC<Props> = ({
                                     {productName(bm.productId)}
                                   </span>
                                   <span className="list-tooltip-amount">
-                                    {(bm.massKg ?? 0).toLocaleString()} kg
+                                    {(bm.massKg ?? 0).toLocaleString(appLocale())} kg
                                   </span>
                                 </li>
                               ))}
@@ -577,11 +578,11 @@ const ProductionPlanView: React.FC<Props> = ({
                     }
                     case 'created':
                       return (
-                        <td key={id}>{new Date(p.createdAt).toLocaleDateString()}</td>
+                        <td key={id}>{new Date(p.createdAt).toLocaleDateString(appLocale())}</td>
                       );
                     case 'updated':
                       return (
-                        <td key={id}>{new Date(p.updatedAt).toLocaleDateString()}</td>
+                        <td key={id}>{new Date(p.updatedAt).toLocaleDateString(appLocale())}</td>
                       );
                     default:
                       return null;

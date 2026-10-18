@@ -5,6 +5,7 @@ import ModalHeader from './ModalHeader';
 import { IconCheck, IconCopy, IconMail } from './Icons';
 import { useEscapeKey } from '../utils/useEscapeKey';
 import { buildWarehouseMail } from '../utils/warehouseMail';
+import { appLocale } from '../utils/format';
 
 // Above this the mailto: link risks being cut by the mail client (Outlook on
 // Windows caps the URL around 2k characters), so the modal steers to "Copy".
@@ -181,7 +182,7 @@ const WarehouseMailModal: React.FC<Props> = ({
           )}
           {sentAt && (
             <div className="hint" style={{ marginTop: 10 }}>
-              {t.sentAtLabel}: {new Date(sentAt).toLocaleString()}
+              {t.sentAtLabel}: {new Date(sentAt).toLocaleString(appLocale())}
             </div>
           )}
           {error && (

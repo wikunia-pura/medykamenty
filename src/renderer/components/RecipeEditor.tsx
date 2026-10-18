@@ -14,6 +14,7 @@ import SearchableSelect from './SearchableSelect';
 import NumberInput from './NumberInput';
 import HoverTooltip from './HoverTooltip';
 import IconButton from './IconButton';
+import { appLocale } from '../utils/format';
 
 // When set, only one section of the editor is shown — used by the product
 // modal's tabbed layout so each tab renders just its concern. Default 'all'
@@ -187,7 +188,7 @@ const RecipeEditor: React.FC<Props> = ({
     } else return '?'; // units/m capacity is invalid for mass packaging
     return t.packingMassPerPiece.replace(
       '{kg}',
-      kgPerPiece.toLocaleString(undefined, { maximumFractionDigits: 2 }),
+      kgPerPiece.toLocaleString(appLocale(), { maximumFractionDigits: 2 }),
     );
   };
 
@@ -548,7 +549,7 @@ const RecipeEditor: React.FC<Props> = ({
                 <td className="col-wrap">
                   {comp && comp.capacity && comp.capacity > 0 ? (
                     <div className="hint" style={{ fontSize: 11 }}>
-                      1 {comp.name} = {comp.capacity.toLocaleString()} {unitLabel}
+                      1 {comp.name} = {comp.capacity.toLocaleString(appLocale())} {unitLabel}
                       <br />→{' '}
                       {isMass
                         ? bulkKgPerPieceDisplay(comp, { ...tier, consumption: displayedConsumption })

@@ -1,4 +1,5 @@
 import type { DateOnly, Lang, ShortageLine } from '../../shared/types';
+import { localeFor } from './format';
 
 interface WarehouseMailInput {
   prepareFor: DateOnly;
@@ -8,8 +9,6 @@ interface WarehouseMailInput {
   rawLines: ShortageLine[];
   componentLines: ShortageLine[];
 }
-
-const localeFor = (lang: Lang) => (lang === 'pl' ? 'pl-PL' : 'en-GB');
 
 // 'YYYY-MM-DD' → '20.10.2026' / '20/10/2026'. Built from the parts so the
 // day never shifts with the machine's timezone.
