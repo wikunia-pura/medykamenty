@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { useT } from '../i18n';
 
 interface LoginProps {
   onSignedIn: () => void;
 }
 
 const Login: React.FC<LoginProps> = ({ onSignedIn }) => {
+  const t = useT();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +24,7 @@ const Login: React.FC<LoginProps> = ({ onSignedIn }) => {
         setError(result.error);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Nieznany błąd logowania.');
+      setError(err instanceof Error ? err.message : t.loginUnknownError);
     } finally {
       setSubmitting(false);
     }
@@ -32,13 +34,13 @@ const Login: React.FC<LoginProps> = ({ onSignedIn }) => {
     <div className="login-screen">
       <div className="login-card card">
         <div className="login-brand">
-          <div className="login-title">Cutis Production Planner</div>
-          <div className="login-subtitle">Zaloguj się, aby kontynuować</div>
+          <div className="login-title">{t.appName}</div>
+          <div className="login-subtitle">{t.loginSubtitle}</div>
         </div>
 
         <form onSubmit={handleSubmit} className="login-form">
           <label className="login-field">
-            <span>E-mail</span>
+            <span>{t.email}</span>
             <input
               className="input"
               type="email"
@@ -52,7 +54,7 @@ const Login: React.FC<LoginProps> = ({ onSignedIn }) => {
           </label>
 
           <label className="login-field">
-            <span>Hasło</span>
+            <span>{t.loginPassword}</span>
             <input
               className="input"
               type="password"
@@ -67,7 +69,7 @@ const Login: React.FC<LoginProps> = ({ onSignedIn }) => {
           {error && <div className="login-error">{error}</div>}
 
           <button type="submit" className="btn primary-filled login-submit" disabled={submitting}>
-            {submitting ? 'Logowanie…' : 'Zaloguj'}
+            {submitting ? t.loginSubmitting : t.loginSubmit}
           </button>
         </form>
       </div>

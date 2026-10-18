@@ -114,7 +114,7 @@ const MultiSelect: React.FC<Props> = ({
                       type="button"
                       className="multi-select-chip-remove"
                       onClick={(e) => removeChip(e, o.value)}
-                      aria-label="remove"
+                      aria-label={t.removeItem}
                     >
                       <IconClose size={10} />
                     </button>
@@ -168,7 +168,7 @@ const MultiSelect: React.FC<Props> = ({
                     setQuery('');
                     inputRef.current?.focus();
                   }}
-                  aria-label="clear"
+                  aria-label={t.searchClear}
                 >
                   <IconClose size={12} />
                 </button>

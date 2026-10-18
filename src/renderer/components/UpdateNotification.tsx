@@ -80,7 +80,7 @@ const UpdateNotification: React.FC = () => {
         )}
         {phase === 'downloading' && (
           <div
-            aria-label="progress"
+            aria-label={t.downloadProgress}
             style={{
               width: 160,
               height: 8,

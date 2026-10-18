@@ -109,7 +109,7 @@ const SupplierMultiPicker: React.FC<Props> = ({
                     type="button"
                     className="supplier-chip-remove"
                     onClick={(e) => removeChip(e, s.id)}
-                    aria-label="remove"
+                    aria-label={t.removeItem}
                   >
                     <IconClose size={10} />
                   </button>
@@ -158,7 +158,7 @@ const SupplierMultiPicker: React.FC<Props> = ({
                     setQuery('');
                     inputRef.current?.focus();
                   }}
-                  aria-label="clear"
+                  aria-label={t.searchClear}
                 >
                   <IconClose size={12} />
                 </button>

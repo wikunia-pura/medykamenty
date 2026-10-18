@@ -10,18 +10,10 @@ export interface T {
   rawMaterials: string;
   components: string;
   outerPackaging: string;
-  outerPackagingPropagate: string;
-  outerPackagingPropagateTitle: string;
-  outerPackagingPropagateHint: string;
-  outerPackagingPropagateConfirm: string;
-  outerPackagingPropagateSuccess: string;
-  outerPackagingPropagateNeedCapacity: string;
-  outerPackagingPropagateInProgress: string;
   suppliers: string;
   stockImport: string;
   stock: string;
   stockSync: string;
-  stockSyncHint: string;
   stockSyncPending: string;
   stockSyncInProgress: string;
   stockSyncDone: string;
@@ -56,7 +48,6 @@ export interface T {
   deleteAllSuccess: string;
   deleteAllPartial: string;
   deleteAllInProgress: string;
-  deleteBlockedTitle: string;
   deleteBlockedByRawMaterials: string;
   deleteBlockedByComponents: string;
   deleteBlockedByProducts: string;
@@ -68,8 +59,6 @@ export interface T {
   loaderComputing: string;
   loaderGenerating: string;
   loaderProcessing: string;
-  loaderWiping: string;
-  loaderSeeding: string;
   save: string;
   cancel: string;
   close: string;
@@ -78,6 +67,13 @@ export interface T {
   sidebarDropHere: string;
   signOut: string;
   searchClear: string;
+  removeItem: string;
+  downloadProgress: string;
+  loginSubtitle: string;
+  loginPassword: string;
+  loginSubmit: string;
+  loginSubmitting: string;
+  loginUnknownError: string;
   search: string;
   loading: string;
   noData: string;
@@ -96,7 +92,6 @@ export interface T {
   columnResetWidth: string;
   columnResetWidthShort: string;
   preview: string;
-  previewMode: string;
   editMode: string;
   finishEditing: string;
   backToList: string;
@@ -116,7 +111,6 @@ export interface T {
   factorySupplied: string;
   supplier: string;
   preferredSupplier: string;
-  alternativeSuppliers: string;
   preferredEmailLanguage: string;
   supplierType: string;
   supplierTypeRaw: string;
@@ -244,9 +238,6 @@ export interface T {
   packingConsumption: string;
   packingConsumptionOverride: string;
   packingPerProduct: string;
-  packingScope: string;
-  packingScopePerUnit: string;
-  packingScopePerBulk: string;
   packingBulkUnitInvalid: string;
   packagingKind: string;
   packagingKindProduct: string;
@@ -295,9 +286,6 @@ export interface T {
   recipesImportQtyReviewNote: string;
   recipesImportWarnings: string;
   recipesImportPerProductTitle: string;
-  recipesImportActionCreated: string;
-  recipesImportActionUpdated: string;
-  recipesImportActionSkipped: string;
   recipesExportSuccess: string;
   recipesExportFailed: string;
   recipesImportFailed: string;
@@ -307,26 +295,20 @@ export interface T {
   recipeUnresolvedSectionRaws: string;
   recipeUnresolvedSectionComponents: string;
   recipeUnresolvedColName: string;
-  recipeUnresolvedColUsedIn: string;
   recipeUnresolvedAnalyzing: string;
   recipeUnresolvedCommitting: string;
   recipeUnresolvedApplyAll: string;
   recipeUnresolvedCancelAbort: string;
   recipeUnresolvedExpand: string;
-  recipeUnresolvedNoneTitle: string;
-  recipeUnresolvedNoneSubtitle: string;
   recipeUnresolvedRequiresTarget: string;
   // Stock import
   selectXlsxFiles: string;
   importStockFiles: string;
-  rawXlsxLabel: string;
-  componentXlsxLabel: string;
   rowsImported: string;
   rowsMatched: string;
   rowsAmbiguous: string;
   rowsUnmatched: string;
   noStockYet: string;
-  resolveAmbiguity: string;
   stockWarehouse: string;
   stockNetUnit: string;
   stockVatUnit: string;
@@ -335,7 +317,6 @@ export interface T {
   stockVatTotal: string;
   stockGrossTotal: string;
   stockManufacturer: string;
-  stockMpFirmaId: string;
   stockEditRow: string;
   stockDeleteRow: string;
   stockDeleteSnapshot: string;
@@ -346,7 +327,6 @@ export interface T {
   stockAllMatched: string;
   // BSX integration
   bsxIntegration: string;
-  bsxImportButton: string;
   bsxCloudKey: string;
   bsxUsername: string;
   bsxPassword: string;
@@ -359,7 +339,6 @@ export interface T {
   bsxTestConnection: string;
   bsxConnectionOk: string;
   bsxConnectionFailed: string;
-  bsxMissingConfig: string;
   bsxImporting: string;
   bsxShowWarehouses: string;
   bsxWarehousesHint: string;
@@ -402,7 +381,6 @@ export interface T {
   available: string;
   shortage: string;
   suggestedOrder: string;
-  bySupplier: string;
   noShortages: string;
   readyForProduction: string;
   warnings: string;
@@ -436,9 +414,6 @@ export interface T {
   emailSubject: string;
   emailBody: string;
   // Email generator
-  emailLanguage: string;
-  refineWithAI: string;
-  aiUnavailable: string;
   openInMailClient: string;
   // Cost
   unitCost: string;
@@ -469,7 +444,6 @@ export interface T {
   settingsLanguage: string;
   settingsDarkMode: string;
   settingsLightMode: string;
-  settingsWasteFactor: string;
   // Per-item overage ("naddatek")
   overage: string;
   overageInherited: string;
@@ -489,12 +463,8 @@ export interface T {
   overageResetAllDone: string;
   settingsDefaultCurrency: string;
   settingsDefaultEmailLanguage: string;
-  settingsLLM: string;
-  settingsLLMDefault: string;
-  settingsLLMStatus: string;
   settingsBackup: string;
   exportData: string;
-  importData: string;
   importDataMerge: string;
   importDataReplace: string;
   backupStatusLine: string;
@@ -520,11 +490,9 @@ export interface T {
   download: string;
   // Misc
   version: string;
-  selectProduct: string;
   selectSupplier: string;
   assignSupplier: string;
   changeSupplier: string;
-  unassignedSupplier: string;
   unitsShort: string;
   // Max producible
   maxProducibleHero: string;
@@ -555,7 +523,6 @@ export interface T {
   dashboardNoReportYet: string;
   dashboardLastReport: string;
   dashboardSeeFullReport: string;
-  dashboardShortageBy: string;
   dashboardOrder: string;
   dashboardWelcomeEyebrow: string;
   dashboardWelcomeMorning: string;
@@ -571,21 +538,10 @@ export interface T {
   dashboardOrdersSeeAll: string;
   dashboardOrderNoTasks: string;
   // Demo
-  loadDemoTitle: string;
-  loadDemoBody: string;
-  loadDemoButton: string;
-  loadDemoConfirm: string;
-  loadDemoSuccess: string;
-  wipeDataTitle: string;
-  wipeDataBody: string;
-  wipeDataButton: string;
-  wipeDataConfirm: string;
-  wipeDataSuccess: string;
   // Adopt unmatched
   adoptAsRaw: string;
   adoptAsComponent: string;
   adoptAllUnmatched: string;
-  adoptAllConfirm: string;
   // Unmatched row resolution modal (smart match)
   resolveRowTitle: string;
   resolveRowSubtitleRaw: string;
@@ -593,7 +549,6 @@ export interface T {
   resolveRowFromImport: string;
   resolveRowSuggestions: string;
   resolveRowNoSuggestions: string;
-  resolveRowSuggestionConfidence: string;
   resolveRowActionUseOnce: string;
   resolveRowActionUseOnceHint: string;
   resolveRowActionSaveAlias: string;
@@ -602,12 +557,9 @@ export interface T {
   resolveRowActionRenameHint: string;
   resolveRowActionAddNew: string;
   resolveRowActionAddNewHint: string;
-  resolveRowChooseSuggestion: string;
   resolveRowPickAction: string;
   resolveRowProgress: string;
   resolveRowSkip: string;
-  resolveRowDone: string;
-  resolveRowAliasAdded: string;
   resolveRowRenameConfirm: string;
   // Bulk unmatched modal
   bulkResolveTitle: string;
@@ -635,8 +587,6 @@ export interface T {
   // Per-view export/import
   exportCsv: string;
   importCsv: string;
-  exportJson: string;
-  importJson: string;
   exportLabel: string;
   importLabel: string;
   exportEmpty: string;
@@ -644,7 +594,6 @@ export interface T {
   // Workflow / wizard
   nextStep: string;
   goToShortageReport: string;
-  goToEmailGenerator: string;
   selectPlanFirst: string;
   noPlansYet: string;
   addPlanCta: string;
@@ -672,7 +621,6 @@ export interface T {
   olderEmailBatchesTitle: string;
   olderEmailBatchesHint: string;
   generatedAtLabel: string;
-  emailsCount: string;
   sentCount: string;
   markSent: string;
   unmarkSent: string;
@@ -681,7 +629,6 @@ export interface T {
   mailSentBadge: string;
   markReceived: string;
   unmarkReceived: string;
-  receivedAtLabel: string;
   receivedBadge: string;
   deleteBatchConfirm: string;
   emailBatchTitle: string;
@@ -723,12 +670,9 @@ export interface T {
   workflowTemplateNameRequired: string;
   confirmDeleteWorkflowTemplate: string;
   attachWorkflow: string;
-  detachWorkflow: string;
-  confirmDetachWorkflow: string;
   selectWorkflowTemplate: string;
   noWorkflowAttached: string;
   workflow: string;
-  workflowTasks: string;
   tasks: string;
   addTask: string;
   taskNamePlaceholder: string;
@@ -764,11 +708,9 @@ export interface T {
   markTaskDone: string;
   reopenTask: string;
   openScreen: string;
-  orderTemplate: string;
   orderEndDate: string;
   changeStatus: string;
   workflowTemplatePreview: string;
-  workflowTemplateDeleted: string;
   orderDeleted: string;
   orderDeletedTag: string;
   goToReportsView: string;
@@ -861,21 +803,10 @@ const pl: T = {
   rawMaterials: 'Surowce',
   components: 'Komponenty',
   outerPackaging: 'Opakowania zbiorcze',
-  outerPackagingPropagate: 'Propaguj do {products} produktów ({tiers} tier.)',
-  outerPackagingPropagateTitle:
-    "Zapisuje komponent i nadpisuje pojemność na wszystkich tier'ach produktów używających tego komponentu.",
-  outerPackagingPropagateHint:
-    'Nadpisuje obecne pojemności na produktach. Edycje per produkt zostaną zastąpione.',
-  outerPackagingPropagateConfirm:
-    'Zastąpić pojemność na {tiers} tier(ach) w {products} produktach wartością {capacity} {unit} (komponent „{name}")? Indywidualne edycje na produktach zostaną nadpisane.',
-  outerPackagingPropagateSuccess: 'Zaktualizowano {tiers} tier(ów) w {products} produktach.',
-  outerPackagingPropagateNeedCapacity: 'Ustaw pojemność > 0 zanim propagujesz.',
-  outerPackagingPropagateInProgress: 'Propagowanie do produktów…',
   suppliers: 'Dostawcy',
   stockImport: 'Import stanów',
   stock: 'Stan',
   stockSync: 'Zapisz stany do katalogu',
-  stockSyncHint: 'Zapisz stany z ostatniego importu do katalogu surowców i komponentów.',
   stockSyncPending:
     'Pobrane stany nie są jeszcze zapisane w katalogu — raporty liczą ze starych. Sprawdź dopasowania poniżej i kliknij „Zapisz stany do katalogu”.',
   stockSyncInProgress: 'Synchronizacja stanów…',
@@ -912,7 +843,6 @@ const pl: T = {
   deleteAllPartial:
     'Usunięto {n} z {total}. {blocked} nie można usunąć — są powiązane z innymi pozycjami.',
   deleteAllInProgress: 'Usuwanie pozycji…',
-  deleteBlockedTitle: 'Nie można usunąć — pozycja jest powiązana z:',
   deleteBlockedByRawMaterials: 'Surowce',
   deleteBlockedByComponents: 'Komponenty',
   deleteBlockedByProducts: 'Produkty',
@@ -925,8 +855,6 @@ const pl: T = {
   loaderComputing: 'Obliczanie…',
   loaderGenerating: 'Generowanie…',
   loaderProcessing: 'Przetwarzanie…',
-  loaderWiping: 'Czyszczenie danych…',
-  loaderSeeding: 'Wczytywanie danych demo…',
   save: 'Zapisz',
   cancel: 'Anuluj',
   close: 'Zamknij',
@@ -935,6 +863,13 @@ const pl: T = {
   sidebarDropHere: 'Przeciągnij tutaj',
   signOut: 'Wyloguj',
   searchClear: 'Wyczyść',
+  removeItem: 'Usuń',
+  downloadProgress: 'Postęp pobierania',
+  loginSubtitle: 'Zaloguj się, aby kontynuować',
+  loginPassword: 'Hasło',
+  loginSubmit: 'Zaloguj',
+  loginSubmitting: 'Logowanie…',
+  loginUnknownError: 'Nieznany błąd logowania.',
   search: 'Szukaj',
   loading: 'Ładowanie...',
   noData: 'Brak danych',
@@ -951,7 +886,6 @@ const pl: T = {
   columnResetWidth: 'Przywróć domyślną szerokość kolumny',
   columnResetWidthShort: 'szer.',
   preview: 'Podgląd',
-  previewMode: 'Tryb podglądu',
   editMode: 'Tryb edycji',
   finishEditing: 'Zakończ edycję',
   backToList: 'Wróć',
@@ -972,7 +906,6 @@ const pl: T = {
   factorySupplied: 'Dostarczane przez fabrykę',
   supplier: 'Dostawca',
   preferredSupplier: 'Preferowany dostawca',
-  alternativeSuppliers: 'Alternatywni dostawcy',
   preferredEmailLanguage: 'Domyślny język maili',
   supplierType: 'Typ dostawcy',
   supplierTypeRaw: 'Surowce',
@@ -1113,9 +1046,6 @@ const pl: T = {
   packingConsumption: 'Zużycie',
   packingConsumptionOverride: 'Nadpisz ręcznie',
   packingPerProduct: 'Per produkt',
-  packingScope: 'Powiązanie',
-  packingScopePerUnit: 'Do produktu',
-  packingScopePerBulk: 'Do masy własnej',
   packingBulkUnitInvalid: 'Powiązanie z masą wymaga jednostki kg lub l.',
   packagingKind: 'Typ opakowania',
   packagingKindProduct: 'Produkt',
@@ -1170,9 +1100,6 @@ const pl: T = {
     'Kartony zbiorcze, taśmy, beczki i worki trafiły do "Opakowania zbiorczego" z pojemnością 1 — uzupełnij faktyczne pojemności (np. 50 produktów / karton) w edytorze produktu.',
   recipesImportWarnings: 'Ostrzeżenia',
   recipesImportPerProductTitle: 'Szczegóły per produkt',
-  recipesImportActionCreated: 'utworzony',
-  recipesImportActionUpdated: 'zaktualizowany',
-  recipesImportActionSkipped: 'pominięty',
   recipesExportSuccess: 'Wyeksportowano receptury do pliku',
   recipesExportFailed: 'Eksport nie powiódł się',
   recipesImportFailed: 'Import nie powiódł się',
@@ -1182,26 +1109,20 @@ const pl: T = {
   recipeUnresolvedSectionRaws: 'Surowce',
   recipeUnresolvedSectionComponents: 'Komponenty',
   recipeUnresolvedColName: 'Z pliku',
-  recipeUnresolvedColUsedIn: 'Użyte w produktach',
   recipeUnresolvedAnalyzing: 'Analizuję plik…',
   recipeUnresolvedCommitting: 'Importuję produkty…',
   recipeUnresolvedApplyAll: 'Zastosuj i zaimportuj',
   recipeUnresolvedCancelAbort: 'Anuluj import',
   recipeUnresolvedExpand: 'Rozwiń pojedynczo',
-  recipeUnresolvedNoneTitle: 'Wszystko jest już w katalogu',
-  recipeUnresolvedNoneSubtitle: 'Możesz od razu kontynuować import.',
   recipeUnresolvedRequiresTarget:
     'Aby zapisać alias lub zmienić nazwę, najpierw wybierz dopasowanie z katalogu.',
   selectXlsxFiles: 'Wybierz pliki xlsx',
   importStockFiles: 'Importuj stany',
-  rawXlsxLabel: 'Eksport surowców (xlsx)',
-  componentXlsxLabel: 'Eksport komponentów (xlsx)',
   rowsImported: 'Zaimportowane wiersze',
   rowsMatched: 'Dopasowane',
   rowsAmbiguous: 'Wieloznaczne',
   rowsUnmatched: 'Niedopasowane',
   noStockYet: 'Brak zaimportowanych stanów. Zaimportuj pliki xlsx z MP Firma.',
-  resolveAmbiguity: 'Rozstrzygnij',
   stockWarehouse: 'Magazyn',
   stockNetUnit: 'Cena netto',
   stockVatUnit: 'VAT',
@@ -1210,7 +1131,6 @@ const pl: T = {
   stockVatTotal: 'VAT (suma)',
   stockGrossTotal: 'Wartość brutto',
   stockManufacturer: 'Symbol producenta',
-  stockMpFirmaId: 'ID',
   stockEditRow: 'Edytuj wiersz',
   stockDeleteRow: 'Usuń wiersz',
   stockDeleteSnapshot: 'Usuń import',
@@ -1221,7 +1141,6 @@ const pl: T = {
   stockUnmatchedOnly: 'Tylko niedopasowane',
   stockAllMatched: 'Wszystkie pozycje zostały dopasowane.',
   bsxIntegration: 'Integracja z BSX',
-  bsxImportButton: 'Pobierz z BSX',
   bsxCloudKey: 'Klucz do chmury',
   bsxUsername: 'Login (e-mail)',
   bsxPassword: 'Hasło',
@@ -1234,7 +1153,6 @@ const pl: T = {
   bsxTestConnection: 'Testuj połączenie',
   bsxConnectionOk: 'Połączenie OK',
   bsxConnectionFailed: 'Błąd połączenia',
-  bsxMissingConfig: 'Najpierw uzupełnij dane BSX w Ustawieniach.',
   bsxImporting: 'Pobieranie z BSX…',
   bsxShowWarehouses: 'Pokaż dostępne magazyny',
   bsxWarehousesHint:
@@ -1282,7 +1200,6 @@ const pl: T = {
   available: 'Stan',
   shortage: 'Brak',
   suggestedOrder: 'Do zamówienia',
-  bySupplier: 'Wg dostawcy',
   noShortages: 'Brak braków — można uruchamiać produkcję.',
   readyForProduction: 'Można uruchamiać produkcję',
   warnings: 'Ostrzeżenia',
@@ -1318,9 +1235,6 @@ const pl: T = {
   emailTo: 'Do',
   emailSubject: 'Temat',
   emailBody: 'Treść',
-  emailLanguage: 'Język maila',
-  refineWithAI: 'Popraw z AI',
-  aiUnavailable: 'AI niedostępne — brak klucza w buildzie',
   openInMailClient: 'Otwórz w mailu',
   unitCost: 'Koszt jednostkowy',
   totalPlanCost: 'Łączny koszt planu',
@@ -1352,7 +1266,6 @@ const pl: T = {
   settingsLanguage: 'Język aplikacji',
   settingsDarkMode: 'Ciemny motyw',
   settingsLightMode: 'Jasny motyw',
-  settingsWasteFactor: 'Naddatek na straty (×)',
   overage: 'Naddatek',
   overageInherited: 'auto',
   overageInheritedTooltip: 'Dziedziczy wartość domyślną',
@@ -1375,12 +1288,8 @@ const pl: T = {
   overageResetAllDone: 'Przywrócono dziedziczenie dla {n} pozycji.',
   settingsDefaultCurrency: 'Domyślna waluta',
   settingsDefaultEmailLanguage: 'Domyślny język maili RFQ',
-  settingsLLM: 'AI / LLM',
-  settingsLLMDefault: 'Domyślnie używaj AI w funkcjach AI-zdolnych',
-  settingsLLMStatus: 'Status AI',
   settingsBackup: 'Kopia danych',
   exportData: 'Eksportuj dane',
-  importData: 'Importuj dane',
   importDataMerge: 'Importuj (scal)',
   importDataReplace: 'Importuj (zastąp)',
   backupStatusLine: 'Ostatnia automatyczna kopia: {date} • plików w folderze: {count}',
@@ -1410,11 +1319,9 @@ const pl: T = {
   checkForUpdates: 'Sprawdź aktualizacje',
   download: 'Pobierz',
   version: 'wersja',
-  selectProduct: 'Wybierz produkt',
   selectSupplier: 'Wybierz dostawcę',
   assignSupplier: 'Przypisz dostawcę',
   changeSupplier: 'Zmień dostawcę',
-  unassignedSupplier: 'Bez przypisanego dostawcy',
   unitsShort: 'szt.',
   maxProducibleHero: 'Możesz wyprodukować',
   maxProducibleHeroHint:
@@ -1445,7 +1352,6 @@ const pl: T = {
   dashboardNoReportYet: 'Brak raportu zapotrzebowania. Utwórz plan i policz braki.',
   dashboardLastReport: 'Ostatni raport',
   dashboardSeeFullReport: 'Pokaż pełny raport',
-  dashboardShortageBy: 'Wg dostawcy',
   dashboardOrder: 'Do zamówienia',
   dashboardWelcomeEyebrow: 'Cutis Production Planner',
   dashboardWelcomeMorning: 'Dzień dobry',
@@ -1461,34 +1367,15 @@ const pl: T = {
   dashboardNoActiveOrders: 'Brak aktywnych zamówień.',
   dashboardOrdersSeeAll: 'Wszystkie zamówienia',
   dashboardOrderNoTasks: 'Brak zadań w workflow',
-  loadDemoTitle: 'Dane demo',
-  loadDemoBody:
-    'Wczytuje fikcyjną firmę: 4 dostawców, 7 surowców (z jednym fabrycznym i jednym pustym), 3 komponenty, jeden produkt z recepturą, gotowy plan na 1000 sztuk i stany magazynowe. Po wczytaniu od razu można obliczyć zapotrzebowanie i wygenerować maile.',
-  loadDemoButton: 'Wczytaj dane demo',
-  loadDemoConfirm:
-    'To zastąpi WSZYSTKIE obecne dane (dostawcy, surowce, komponenty, produkty, plany, stany). Ustawienia zostają. Kontynuować?',
-  loadDemoSuccess:
-    'Wczytano dane demo. Przejdź do „Plan produkcji" i kliknij „Oblicz zapotrzebowanie".',
-  wipeDataTitle: 'Wyczyść dane',
-  wipeDataBody:
-    'Usuwa WSZYSTKIE dane biznesowe (dostawcy, surowce, komponenty, produkty, plany, stany magazynowe). Ustawienia aplikacji zostają. Użyj, gdy chcesz wyjść z trybu demo i zacząć z czystym kontem.',
-  wipeDataButton: 'Wyczyść wszystkie dane',
-  wipeDataConfirm:
-    'Tej operacji nie można cofnąć. Usunąć wszystkich dostawców, surowce, komponenty, produkty, plany i stany magazynowe? Ustawienia zostaną zachowane.',
-  wipeDataSuccess:
-    'Dane wyczyszczone. Możesz teraz dodać własnych dostawców, surowce i produkty albo zaimportować backup.',
   adoptAsRaw: 'Dodaj jako surowiec',
   adoptAsComponent: 'Dodaj jako komponent',
   adoptAllUnmatched: 'Dodaj wszystkie nierozpoznane ({n})',
-  adoptAllConfirm:
-    'Utworzyć {n} nowych pozycji w katalogu na podstawie nierozpoznanych wierszy? Domyślne wartości: jednostka „kg" dla surowców, typ „other" dla komponentów; bez dostawcy. Możesz później dopiąć szczegóły w widokach Surowce/Komponenty.',
   resolveRowTitle: 'Nierozpoznana pozycja',
   resolveRowSubtitleRaw: 'Surowiec z importu — wybierz, jak go dopasować do katalogu.',
   resolveRowSubtitleComponent: 'Komponent z importu — wybierz, jak go dopasować do katalogu.',
   resolveRowFromImport: 'Z importu',
   resolveRowSuggestions: 'Podobne w bazie',
   resolveRowNoSuggestions: 'Nie znalazłem żadnych zbliżonych pozycji w bazie.',
-  resolveRowSuggestionConfidence: 'podobieństwo',
   resolveRowActionUseOnce: 'Użyj tylko w tym imporcie',
   resolveRowActionUseOnceHint:
     'Powiąż ten wiersz z wybraną pozycją katalogu, ale bez zapisu na stałe.',
@@ -1500,12 +1387,9 @@ const pl: T = {
     'Przepisz nazwę katalogową „{catalog}" na „{import}" (z importu). Dotychczasowa nazwa zostanie zapisana jako alias, więc stare powiązania działają dalej.',
   resolveRowActionAddNew: 'Dodaj jako nową pozycję',
   resolveRowActionAddNewHint: 'Utwórz nowy wpis w katalogu z nazwą z importu.',
-  resolveRowChooseSuggestion: 'Wybierz pozycję z bazy, do której pasuje ten wiersz.',
   resolveRowPickAction: 'Wybierz akcję.',
   resolveRowProgress: 'Pozycja {n} z {total}',
   resolveRowSkip: 'Pomiń',
-  resolveRowDone: 'Gotowe',
-  resolveRowAliasAdded: 'Zapisano alias.',
   resolveRowRenameConfirm:
     'Zmienić nazwę katalogową „{catalog}" na „{import}"? Stara nazwa zostanie zachowana jako alias.',
   bulkResolveTitle: 'Nierozpoznane pozycje ({n})',
@@ -1531,15 +1415,12 @@ const pl: T = {
   upToDate: 'Masz najnowszą wersję',
   exportCsv: 'Eksport CSV',
   importCsv: 'Import CSV',
-  exportJson: 'Eksport JSON',
-  importJson: 'Import JSON',
   exportLabel: 'Eksport',
   importLabel: 'Import',
   exportEmpty: 'Brak danych do eksportu',
   importInvalidFile: 'Nie udało się wczytać pliku',
   nextStep: 'Następny krok',
   goToShortageReport: 'Przejdź do raportu zapotrzebowania',
-  goToEmailGenerator: 'Przejdź do generatora maili',
   selectPlanFirst: 'Wybierz plan, aby obliczyć zapotrzebowanie',
   noPlansYet: 'Brak planów produkcji',
   addPlanCta: 'Dodaj plan produkcji',
@@ -1567,7 +1448,6 @@ const pl: T = {
   olderEmailBatchesTitle: 'Wysłane partie maili',
   olderEmailBatchesHint: 'Historia wygenerowanych zapytań RFQ',
   generatedAtLabel: 'Wygenerowano',
-  emailsCount: 'maili',
   sentCount: 'wysłane',
   markSent: 'Oznacz jako wysłany',
   unmarkSent: 'Cofnij maila',
@@ -1576,7 +1456,6 @@ const pl: T = {
   mailSentBadge: 'mail wysłany',
   markReceived: 'Oznacz jako otrzymane',
   unmarkReceived: 'Cofnij otrzymanie',
-  receivedAtLabel: 'Otrzymano',
   receivedBadge: 'otrzymane',
   deleteBatchConfirm: 'Usunąć partię maili',
   emailBatchTitle: 'Maile RFQ',
@@ -1618,12 +1497,9 @@ const pl: T = {
   workflowTemplateNameRequired: 'Podaj nazwę szablonu.',
   confirmDeleteWorkflowTemplate: 'Usunąć szablon workflow?',
   attachWorkflow: 'Podepnij workflow',
-  detachWorkflow: 'Odepnij workflow',
-  confirmDetachWorkflow: 'Odpiąć workflow od zamówienia? Postęp zadań zostanie usunięty.',
   selectWorkflowTemplate: 'Wybierz szablon workflow',
   noWorkflowAttached: 'Brak podpiętego workflow. Wybierz szablon, aby rozpocząć.',
   workflow: 'Workflow',
-  workflowTasks: 'Zadania workflow',
   tasks: 'Zadania',
   addTask: 'Dodaj zadanie',
   taskNamePlaceholder: 'Nazwa zadania',
@@ -1659,11 +1535,9 @@ const pl: T = {
   markTaskDone: 'Oznacz zadanie jako zrobione',
   reopenTask: 'Przywróć do realizacji',
   openScreen: 'Wykonaj',
-  orderTemplate: 'Szablon',
   orderEndDate: 'Data zakończenia',
   changeStatus: 'Zmień status',
   workflowTemplatePreview: 'Podgląd szablonu',
-  workflowTemplateDeleted: 'Szablon został usunięty',
   orderDeleted: 'Powiązane zamówienie zostało usunięte',
   orderDeletedTag: 'zamówienie usunięte',
   goToReportsView: 'Otwórz widok raportów',
@@ -1761,24 +1635,12 @@ const en: T = {
   rawMaterials: 'Raw materials',
   components: 'Components',
   outerPackaging: 'Shipping packaging',
-  outerPackagingPropagate: 'Propagate to {products} products ({tiers} tiers)',
-  outerPackagingPropagateTitle:
-    'Saves the component and overwrites the capacity on every product tier that uses this component.',
-  outerPackagingPropagateHint:
-    'Overwrites current capacity on those products. Per-product overrides will be replaced.',
-  outerPackagingPropagateConfirm:
-    'Replace capacity on {tiers} tier(s) across {products} products with {capacity} {unit} (component "{name}")? Per-product overrides will be lost.',
-  outerPackagingPropagateSuccess: 'Updated {tiers} tier(s) in {products} products.',
-  outerPackagingPropagateNeedCapacity: 'Set capacity > 0 before propagating.',
-  outerPackagingPropagateInProgress: 'Propagating to products…',
   suppliers: 'Suppliers',
   stockImport: 'Stock import',
   stock: 'Stock',
   stockSync: 'Save stock to catalog',
   stockSyncPending:
     'The fetched stock is not saved to the catalog yet — reports still use the old values. Check the matches below and click "Save stock to catalog".',
-  stockSyncHint:
-    'Write the latest import quantities into the raw materials and components catalog.',
   stockSyncInProgress: 'Syncing stock…',
   stockSyncDone: 'Catalog stock updated: {n}.',
   stockSourceLabel: 'Source',
@@ -1813,7 +1675,6 @@ const en: T = {
   deleteAllPartial:
     'Deleted {n} of {total}. {blocked} could not be deleted — they are referenced by other entries.',
   deleteAllInProgress: 'Deleting items…',
-  deleteBlockedTitle: 'Cannot delete — this item is referenced by:',
   deleteBlockedByRawMaterials: 'Raw materials',
   deleteBlockedByComponents: 'Components',
   deleteBlockedByProducts: 'Products',
@@ -1826,8 +1687,6 @@ const en: T = {
   loaderComputing: 'Computing…',
   loaderGenerating: 'Generating…',
   loaderProcessing: 'Processing…',
-  loaderWiping: 'Wiping data…',
-  loaderSeeding: 'Loading demo data…',
   save: 'Save',
   cancel: 'Cancel',
   close: 'Close',
@@ -1836,6 +1695,13 @@ const en: T = {
   sidebarDropHere: 'Drop here',
   signOut: 'Sign out',
   searchClear: 'Clear',
+  removeItem: 'Remove',
+  downloadProgress: 'Download progress',
+  loginSubtitle: 'Sign in to continue',
+  loginPassword: 'Password',
+  loginSubmit: 'Sign in',
+  loginSubmitting: 'Signing in…',
+  loginUnknownError: 'Unknown sign-in error.',
   search: 'Search',
   loading: 'Loading...',
   noData: 'No data',
@@ -1852,7 +1718,6 @@ const en: T = {
   columnResetWidth: 'Restore default column width',
   columnResetWidthShort: 'width',
   preview: 'Preview',
-  previewMode: 'Preview mode',
   editMode: 'Edit mode',
   finishEditing: 'Finish editing',
   backToList: 'Back',
@@ -1873,7 +1738,6 @@ const en: T = {
   factorySupplied: 'Supplied by factory',
   supplier: 'Supplier',
   preferredSupplier: 'Preferred supplier',
-  alternativeSuppliers: 'Alternative suppliers',
   preferredEmailLanguage: 'Default email language',
   supplierType: 'Supplier type',
   supplierTypeRaw: 'Raw materials',
@@ -2012,9 +1876,6 @@ const en: T = {
   packingConsumption: 'Consumption',
   packingConsumptionOverride: 'Manual override',
   packingPerProduct: 'Per product',
-  packingScope: 'Scope',
-  packingScopePerUnit: 'Per product',
-  packingScopePerBulk: 'Per bulk mass',
   packingBulkUnitInvalid: 'Bulk-mass scope requires kg or l capacity unit.',
   packagingKind: 'Packaging type',
   packagingKindProduct: 'Product',
@@ -2069,9 +1930,6 @@ const en: T = {
     'Outer cartons, tape, barrels and bags landed in "Shipping packaging" with capacity = 1 — please set the real capacity (e.g. 50 products / carton) in the product editor.',
   recipesImportWarnings: 'Warnings',
   recipesImportPerProductTitle: 'Per-product details',
-  recipesImportActionCreated: 'created',
-  recipesImportActionUpdated: 'updated',
-  recipesImportActionSkipped: 'skipped',
   recipesExportSuccess: 'Recipes exported to file',
   recipesExportFailed: 'Export failed',
   recipesImportFailed: 'Import failed',
@@ -2081,25 +1939,19 @@ const en: T = {
   recipeUnresolvedSectionRaws: 'Raw materials',
   recipeUnresolvedSectionComponents: 'Components',
   recipeUnresolvedColName: 'From file',
-  recipeUnresolvedColUsedIn: 'Used in products',
   recipeUnresolvedAnalyzing: 'Analyzing file…',
   recipeUnresolvedCommitting: 'Importing products…',
   recipeUnresolvedApplyAll: 'Apply and import',
   recipeUnresolvedCancelAbort: 'Cancel import',
   recipeUnresolvedExpand: 'Expand one-by-one',
-  recipeUnresolvedNoneTitle: 'Everything already exists in the catalog',
-  recipeUnresolvedNoneSubtitle: 'You can continue with the import straight away.',
   recipeUnresolvedRequiresTarget: 'To save an alias or rename, pick a catalog match first.',
   selectXlsxFiles: 'Select xlsx files',
   importStockFiles: 'Import stock',
-  rawXlsxLabel: 'Raw materials export (xlsx)',
-  componentXlsxLabel: 'Components export (xlsx)',
   rowsImported: 'Rows imported',
   rowsMatched: 'Matched',
   rowsAmbiguous: 'Ambiguous',
   rowsUnmatched: 'Unmatched',
   noStockYet: 'No stock imported yet. Import xlsx files from MP Firma.',
-  resolveAmbiguity: 'Resolve',
   stockWarehouse: 'Warehouse',
   stockNetUnit: 'Net price',
   stockVatUnit: 'VAT',
@@ -2108,7 +1960,6 @@ const en: T = {
   stockVatTotal: 'VAT (total)',
   stockGrossTotal: 'Gross value',
   stockManufacturer: 'Manufacturer symbol',
-  stockMpFirmaId: 'ID',
   stockEditRow: 'Edit row',
   stockDeleteRow: 'Delete row',
   stockDeleteSnapshot: 'Delete import',
@@ -2118,7 +1969,6 @@ const en: T = {
   stockUnmatchedOnly: 'Unmatched only',
   stockAllMatched: 'All entries matched.',
   bsxIntegration: 'BSX integration',
-  bsxImportButton: 'Fetch from BSX',
   bsxCloudKey: 'Cloud key',
   bsxUsername: 'Username (email)',
   bsxPassword: 'Password',
@@ -2131,7 +1981,6 @@ const en: T = {
   bsxTestConnection: 'Test connection',
   bsxConnectionOk: 'Connection OK',
   bsxConnectionFailed: 'Connection failed',
-  bsxMissingConfig: 'Configure BSX credentials in Settings first.',
   bsxImporting: 'Fetching from BSX…',
   bsxShowWarehouses: 'Show available warehouses',
   bsxWarehousesHint:
@@ -2178,7 +2027,6 @@ const en: T = {
   available: 'In stock',
   shortage: 'Shortage',
   suggestedOrder: 'To order',
-  bySupplier: 'By supplier',
   noShortages: 'No shortages — production can start.',
   readyForProduction: 'Ready for production',
   warnings: 'Warnings',
@@ -2214,9 +2062,6 @@ const en: T = {
   emailTo: 'To',
   emailSubject: 'Subject',
   emailBody: 'Body',
-  emailLanguage: 'Email language',
-  refineWithAI: 'Refine with AI',
-  aiUnavailable: 'AI unavailable — no API key in build',
   openInMailClient: 'Open in mail',
   unitCost: 'Unit cost',
   totalPlanCost: 'Total plan cost',
@@ -2248,7 +2093,6 @@ const en: T = {
   settingsLanguage: 'App language',
   settingsDarkMode: 'Dark mode',
   settingsLightMode: 'Light mode',
-  settingsWasteFactor: 'Waste factor (×)',
   overage: 'Overage',
   overageInherited: 'auto',
   overageInheritedTooltip: 'Inherits the default value',
@@ -2271,12 +2115,8 @@ const en: T = {
   overageResetAllDone: 'Reset {n} items to the default.',
   settingsDefaultCurrency: 'Default currency',
   settingsDefaultEmailLanguage: 'Default RFQ email language',
-  settingsLLM: 'AI / LLM',
-  settingsLLMDefault: 'Use AI by default in AI-capable actions',
-  settingsLLMStatus: 'AI status',
   settingsBackup: 'Data backup',
   exportData: 'Export data',
-  importData: 'Import data',
   importDataMerge: 'Import (merge)',
   importDataReplace: 'Import (replace)',
   backupStatusLine: 'Last automatic backup: {date} • files in folder: {count}',
@@ -2305,11 +2145,9 @@ const en: T = {
   checkForUpdates: 'Check for updates',
   download: 'Download',
   version: 'version',
-  selectProduct: 'Select product',
   selectSupplier: 'Select supplier',
   assignSupplier: 'Assign supplier',
   changeSupplier: 'Change supplier',
-  unassignedSupplier: 'No supplier assigned',
   unitsShort: 'pcs',
   maxProducibleHero: 'You can produce',
   maxProducibleHeroHint:
@@ -2339,7 +2177,6 @@ const en: T = {
   dashboardNoReportYet: 'No shortage report yet. Create a plan and compute shortages.',
   dashboardLastReport: 'Last report',
   dashboardSeeFullReport: 'See full report',
-  dashboardShortageBy: 'By supplier',
   dashboardOrder: 'Order',
   dashboardWelcomeEyebrow: 'Cutis Production Planner',
   dashboardWelcomeMorning: 'Good morning',
@@ -2354,33 +2191,15 @@ const en: T = {
   dashboardNoActiveOrders: 'No active orders.',
   dashboardOrdersSeeAll: 'All orders',
   dashboardOrderNoTasks: 'No tasks in workflow',
-  loadDemoTitle: 'Demo data',
-  loadDemoBody:
-    'Loads a fictional company: 4 suppliers, 7 raw materials (one factory-supplied and one out of stock), 3 components, one product with a recipe, a ready plan for 1000 units, and stock snapshots. After loading you can compute shortages and generate emails right away.',
-  loadDemoButton: 'Load demo data',
-  loadDemoConfirm:
-    'This will REPLACE all current data (suppliers, raw materials, components, products, plans, stock). Settings are preserved. Continue?',
-  loadDemoSuccess: 'Demo data loaded. Go to "Production plan" and click "Compute shortages".',
-  wipeDataTitle: 'Wipe data',
-  wipeDataBody:
-    'Removes ALL business data (suppliers, raw materials, components, products, plans, stock snapshots). App settings are kept. Use this to leave demo mode and start with a clean slate.',
-  wipeDataButton: 'Wipe all data',
-  wipeDataConfirm:
-    'This cannot be undone. Delete every supplier, raw material, component, product, plan and stock snapshot? Settings will be preserved.',
-  wipeDataSuccess:
-    'Data wiped. You can now add your own suppliers, materials and products, or import a backup.',
   adoptAsRaw: 'Add as raw material',
   adoptAsComponent: 'Add as component',
   adoptAllUnmatched: 'Add all unmatched ({n})',
-  adoptAllConfirm:
-    'Create {n} new catalog entries from unmatched rows? Defaults: unit "kg" for raw materials, type "other" for components; no supplier. You can fill in details later in Raw materials/Components.',
   resolveRowTitle: 'Unrecognized item',
   resolveRowSubtitleRaw: 'Raw material from import — choose how to map it to the catalog.',
   resolveRowSubtitleComponent: 'Component from import — choose how to map it to the catalog.',
   resolveRowFromImport: 'From import',
   resolveRowSuggestions: 'Similar in catalog',
   resolveRowNoSuggestions: 'No close matches found in the catalog.',
-  resolveRowSuggestionConfidence: 'similarity',
   resolveRowActionUseOnce: 'Use just for this import',
   resolveRowActionUseOnceHint: 'Link this row to the selected catalog entry, no permanent mapping.',
   resolveRowActionSaveAlias: 'Save alias permanently',
@@ -2391,12 +2210,9 @@ const en: T = {
     'Rename the catalog entry “{catalog}” to “{import}” (from the import). The old name will be kept as an alias so existing links keep working.',
   resolveRowActionAddNew: 'Add as new entry',
   resolveRowActionAddNewHint: 'Create a brand-new catalog entry using the import name.',
-  resolveRowChooseSuggestion: 'Pick a catalog entry to map this row to.',
   resolveRowPickAction: 'Pick an action.',
   resolveRowProgress: 'Item {n} of {total}',
   resolveRowSkip: 'Skip',
-  resolveRowDone: 'Done',
-  resolveRowAliasAdded: 'Alias saved.',
   resolveRowRenameConfirm:
     'Rename catalog entry “{catalog}” to “{import}”? The old name will be kept as an alias.',
   bulkResolveTitle: 'Unrecognized items ({n})',
@@ -2421,15 +2237,12 @@ const en: T = {
   upToDate: 'You have the latest version',
   exportCsv: 'Export CSV',
   importCsv: 'Import CSV',
-  exportJson: 'Export JSON',
-  importJson: 'Import JSON',
   exportLabel: 'Export',
   importLabel: 'Import',
   exportEmpty: 'Nothing to export',
   importInvalidFile: 'Failed to read file',
   nextStep: 'Next step',
   goToShortageReport: 'Go to shortage report',
-  goToEmailGenerator: 'Go to email generator',
   selectPlanFirst: 'Select a plan to compute shortages',
   noPlansYet: 'No production plans yet',
   addPlanCta: 'Add production plan',
@@ -2457,7 +2270,6 @@ const en: T = {
   olderEmailBatchesTitle: 'Earlier email batches',
   olderEmailBatchesHint: 'History of generated RFQs',
   generatedAtLabel: 'Generated',
-  emailsCount: 'emails',
   sentCount: 'sent',
   markSent: 'Mark as sent',
   unmarkSent: 'Unmark sent',
@@ -2466,7 +2278,6 @@ const en: T = {
   mailSentBadge: 'email sent',
   markReceived: 'Mark as received',
   unmarkReceived: 'Unmark received',
-  receivedAtLabel: 'Received',
   receivedBadge: 'received',
   deleteBatchConfirm: 'Delete email batch',
   emailBatchTitle: 'RFQ emails',
@@ -2508,12 +2319,9 @@ const en: T = {
   workflowTemplateNameRequired: 'Template name is required.',
   confirmDeleteWorkflowTemplate: 'Delete workflow template?',
   attachWorkflow: 'Attach workflow',
-  detachWorkflow: 'Detach workflow',
-  confirmDetachWorkflow: 'Detach workflow from this order? Task progress will be lost.',
   selectWorkflowTemplate: 'Select a workflow template',
   noWorkflowAttached: 'No workflow attached. Select a template to start.',
   workflow: 'Workflow',
-  workflowTasks: 'Workflow tasks',
   tasks: 'Tasks',
   addTask: 'Add task',
   taskNamePlaceholder: 'Task name',
@@ -2549,11 +2357,9 @@ const en: T = {
   markTaskDone: 'Mark task as done',
   reopenTask: 'Reopen task',
   openScreen: 'Run',
-  orderTemplate: 'Template',
   orderEndDate: 'End date',
   changeStatus: 'Change status',
   workflowTemplatePreview: 'Template preview',
-  workflowTemplateDeleted: 'Template deleted',
   orderDeleted: 'Linked order has been deleted',
   orderDeletedTag: 'order deleted',
   goToReportsView: 'Open reports view',

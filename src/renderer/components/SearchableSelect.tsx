@@ -192,7 +192,7 @@ const SearchableSelect: React.FC<Props> = ({
                     setQuery('');
                     inputRef.current?.focus();
                   }}
-                  aria-label="clear"
+                  aria-label={t.searchClear}
                 >
                   <IconClose size={12} />
                 </button>
