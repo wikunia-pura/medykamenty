@@ -31,6 +31,12 @@ jobs:
       - name: Type-check
         run: npm run type-check
 
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
       # NOTE: no AI key is baked into the build. Releases are publicly
       # downloadable, so a bundled key could be extracted by anyone. The app
       # fetches the Anthropic key at runtime from Supabase (app_config table,
