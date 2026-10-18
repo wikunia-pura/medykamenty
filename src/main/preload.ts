@@ -82,6 +82,8 @@ const CH = {
   PLAN_COMPUTE_COST: 'plan:compute-cost',
 
   SHORTAGE_REPORT_LIST: 'shortageReport:list',
+  SHORTAGE_REPORT_LATEST: 'shortageReport:latest',
+  DASHBOARD_COUNTS: 'dashboard:counts',
   SHORTAGE_REPORT_GET: 'shortageReport:get',
   SHORTAGE_REPORT_DELETE: 'shortageReport:delete',
   SHORTAGE_REPORT_DELETE_MANY: 'shortageReport:delete-many',
@@ -305,6 +307,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Shortage report history
   listShortageReports: () => ipcRenderer.invoke(CH.SHORTAGE_REPORT_LIST),
+  getLatestShortageReport: () => ipcRenderer.invoke(CH.SHORTAGE_REPORT_LATEST),
+  getDashboardCounts: () => ipcRenderer.invoke(CH.DASHBOARD_COUNTS),
   getShortageReport: (id: string) => ipcRenderer.invoke(CH.SHORTAGE_REPORT_GET, id),
   deleteShortageReport: (id: string) => ipcRenderer.invoke(CH.SHORTAGE_REPORT_DELETE, id),
   deleteShortageReports: (ids: string[]) =>
@@ -455,6 +459,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveComponents: (items: unknown[], opts?: unknown) =>
     ipcRenderer.invoke(CH.CATALOG_SAVE_MANY, 'component', items, opts),
   saveProducts: (items: unknown[]) => ipcRenderer.invoke(CH.CATALOG_SAVE_MANY, 'product', items),
+  savePlans: (items: unknown[]) => ipcRenderer.invoke(CH.CATALOG_SAVE_MANY, 'plan', items),
   setPreferredSupplier: (items: unknown[], supplierId: string | null) =>
     ipcRenderer.invoke(CH.CATALOG_SET_PREFERRED_SUPPLIER, items, supplierId),
 

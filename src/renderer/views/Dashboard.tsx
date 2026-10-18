@@ -4,6 +4,7 @@ import { VIEW_ICONS } from '../viewIcons';
 import { useMinimumLoading } from '../utils/useMinimumLoading';
 import type { ViewKey } from './types';
 import type {
+  DashboardCounts,
   Order,
   OrderStatus,
   ShortageLine,
@@ -42,14 +43,6 @@ function moreItemsLabel(t: T, n: number): string {
   return form.replace('{n}', String(n));
 }
 
-interface Counts {
-  products: number;
-  rawMaterials: number;
-  components: number;
-  suppliers: number;
-  plans: number;
-}
-
 interface DataTile {
   key: ViewKey;
   label: string;
@@ -65,7 +58,7 @@ const Dashboard: React.FC<Props> = ({
   onNavigateForTask,
 }) => {
   const t = useT();
-  const [counts, setCounts] = useState<Counts | null>(null);
+  const [counts, setCounts] = useState<DashboardCounts | null>(null);
   const [latestReport, setLatestReport] = useState<ShortageReportEntry | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   // Skeletons belong to the first load only (later reloads keep the data on
@@ -84,24 +77,13 @@ const Dashboard: React.FC<Props> = ({
 
   const reload = async () => {
     try {
-      const [products, rawMaterials, components, suppliers, plans, reports, orderList] =
-        await Promise.all([
-          window.electronAPI.listProducts(),
-          window.electronAPI.listRawMaterials(),
-          window.electronAPI.listComponents(),
-          window.electronAPI.listSuppliers(),
-          window.electronAPI.listPlans(),
-          window.electronAPI.listShortageReports(),
-          window.electronAPI.listOrders(),
-        ]);
-      setCounts({
-        products: products.length,
-        rawMaterials: rawMaterials.length,
-        components: components.length,
-        suppliers: suppliers.length,
-        plans: plans.length,
-      });
-      setLatestReport(reports[0] ?? null);
+      const [nextCounts, report, orderList] = await Promise.all([
+        window.electronAPI.getDashboardCounts(),
+        window.electronAPI.getLatestShortageReport(),
+        window.electronAPI.listOrders(),
+      ]);
+      setCounts(nextCounts);
+      setLatestReport(report);
       setOrders(orderList);
     } catch (err) {
       setError(t.loadDataFailed.replace('{error}', errText(err)));

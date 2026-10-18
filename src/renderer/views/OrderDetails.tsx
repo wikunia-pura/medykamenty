@@ -107,6 +107,7 @@ const OrderDetails: React.FC<Props> = ({
     task: TaskInstance;
   } | null>(null);
   const [editingOrder, setEditingOrder] = useState<Partial<Order> | null>(null);
+  const [editOrderError, setEditOrderError] = useState<string | null>(null);
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
@@ -338,6 +339,7 @@ const OrderDetails: React.FC<Props> = ({
     const startDate = editingOrder.startDate;
     if (!name || !startDate) return;
     setBusy(true);
+    setEditOrderError(null);
     try {
       const updated = await window.electronAPI.updateOrder(orderId, {
         name,
@@ -348,7 +350,7 @@ const OrderDetails: React.FC<Props> = ({
       setOrder(updated);
       setEditingOrder(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setEditOrderError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
@@ -425,7 +427,10 @@ const OrderDetails: React.FC<Props> = ({
               className="soft-edit"
               icon={<IconEdit size={15} />}
               label={t.edit}
-              onClick={() => setEditingOrder({ ...order })}
+              onClick={() => {
+                setEditOrderError(null);
+                setEditingOrder({ ...order });
+              }}
             />
           </div>
       </div>
@@ -1198,6 +1203,7 @@ const OrderDetails: React.FC<Props> = ({
           setEditing={setEditingOrder}
           onCancel={() => setEditingOrder(null)}
           onSave={saveEditedOrder}
+          error={editOrderError}
         />
       )}
 

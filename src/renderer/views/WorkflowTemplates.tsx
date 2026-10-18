@@ -19,6 +19,7 @@ const WorkflowTemplates: React.FC = () => {
   const [editing, setEditing] = useState<Partial<WorkflowTemplate> | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<WorkflowTemplate | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -40,10 +41,12 @@ const WorkflowTemplates: React.FC = () => {
   }, []);
 
   const onAdd = () => {
+    setEditError(null);
     setEditing({ name: '', tasks: [] });
   };
 
   const onEdit = (wt: WorkflowTemplate) => {
+    setEditError(null);
     setEditing({ ...wt });
   };
 
@@ -51,11 +54,12 @@ const WorkflowTemplates: React.FC = () => {
     if (!editing) return;
     const name = (editing.name ?? '').trim();
     if (!name) {
-      setError(t.workflowTemplateNameRequired);
+      setEditError(t.workflowTemplateNameRequired);
       return;
     }
     const tasks = (editing.tasks ?? []).filter((t) => t.name.trim());
     setBusy(true);
+    setEditError(null);
     try {
       if (editing.id) {
         await window.electronAPI.updateWorkflowTemplate(editing.id, { name, tasks });
@@ -65,7 +69,7 @@ const WorkflowTemplates: React.FC = () => {
       setEditing(null);
       await reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setEditError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
@@ -246,6 +250,7 @@ const WorkflowTemplates: React.FC = () => {
           setEditing={setEditing}
           onCancel={() => setEditing(null)}
           onSave={onSave}
+          error={editError}
         />
       )}
 

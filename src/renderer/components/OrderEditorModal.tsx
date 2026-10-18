@@ -17,6 +17,8 @@ interface Props {
    * picker stays hidden because attach happens from OrderDetails.
    */
   onSave: (workflowTemplateId: string | null) => void | Promise<void>;
+  // A failed save, shown inside the modal (the page behind it is covered).
+  error?: string | null;
 }
 
 const todayIso = (): string => {
@@ -27,9 +29,11 @@ const todayIso = (): string => {
   return `${y}-${m}-${day}`;
 };
 
-const OrderEditorModal: React.FC<Props> = ({ editing, setEditing, onCancel, onSave }) => {
+const OrderEditorModal: React.FC<Props> = ({ editing, setEditing, onCancel, onSave, error }) => {
   const t = useT();
   useEscapeKey(onCancel);
+  // In-flight guard: a double click must not create the order twice.
+  const [saving, setSaving] = useState(false);
 
   const isNew = !editing.id;
   const [templates, setTemplates] = useState<WorkflowTemplate[]>([]);
@@ -141,6 +145,7 @@ const OrderEditorModal: React.FC<Props> = ({ editing, setEditing, onCancel, onSa
               />
             </label>
           )}
+          {error && <div className="error-text">{error}</div>}
         </div>
         <div className="modal-footer">
           <button type="button" className="btn" onClick={onCancel}>
@@ -149,8 +154,16 @@ const OrderEditorModal: React.FC<Props> = ({ editing, setEditing, onCancel, onSa
           <button
             type="button"
             className="btn primary-filled"
-            disabled={!canSave}
-            onClick={() => onSave(isNew ? selectedTemplateId || null : null)}
+            disabled={!canSave || saving}
+            onClick={async () => {
+              if (saving) return;
+              setSaving(true);
+              try {
+                await onSave(isNew ? selectedTemplateId || null : null);
+              } finally {
+                setSaving(false);
+              }
+            }}
           >
             {t.save}
           </button>

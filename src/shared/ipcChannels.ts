@@ -86,6 +86,8 @@ export const IPC = {
 
   // Shortage report history
   SHORTAGE_REPORT_LIST: 'shortageReport:list',
+  SHORTAGE_REPORT_LATEST: 'shortageReport:latest',
+  DASHBOARD_COUNTS: 'dashboard:counts',
   SHORTAGE_REPORT_GET: 'shortageReport:get',
   SHORTAGE_REPORT_DELETE: 'shortageReport:delete',
   SHORTAGE_REPORT_DELETE_MANY: 'shortageReport:delete-many',

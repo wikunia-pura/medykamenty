@@ -12,6 +12,7 @@ import type {
   StockSource,
   ShortageReport,
   ShortageReportEntry,
+  DashboardCounts,
   EmailBatch,
   RFQEmailRecord,
   StoreSchema,
@@ -452,6 +453,7 @@ export default class Database {
     const now = nowIso();
     const rm: RawMaterial = {
       ...input,
+      ...(input.stockSource === 'manual' ? { stockUpdatedAt: now } : {}),
       priceHistory: initialPriceHistory(input, now),
       id: newId(),
       createdAt: now,
@@ -482,6 +484,9 @@ export default class Database {
       // calculators read the batch sum whenever batches exist, so leaving the
       // old batches would silently keep the old stock.
       ...('stockQty' in patch && !('stockBatches' in patch) ? { stockBatches: [] } : {}),
+      // Stock edited by hand (flat value or batches) is dated here, in one
+      // place, rather than with whatever clock the caller used.
+      ...(patch.stockSource === 'manual' ? { stockUpdatedAt: at } : {}),
       id,
       updatedAt: at,
     };
@@ -787,6 +792,12 @@ export default class Database {
     opts?: { priceSource?: PriceChangeSource },
   ): Promise<PackagingComponent[]> {
     return this.saveMany<PackagingComponent>('components', await this.listComponents(), items, opts);
+  }
+
+  async savePlans(
+    items: { id?: string; patch: Partial<Omit<ProductionPlan, 'id' | 'createdAt'>> }[],
+  ): Promise<ProductionPlan[]> {
+    return this.saveMany<ProductionPlan>('production_plans', await this.listPlans(), items);
   }
 
   async saveSuppliers(
@@ -1373,6 +1384,37 @@ export default class Database {
   async listShortageReports(): Promise<ShortageReportEntry[]> {
     const rows = await selectAll('shortage_reports', 'listShortageReports', { column: 'computed_at', ascending: false });
     return rows.map(r => withReportName(rebuild<ShortageReportEntry>(r)));
+  }
+
+  async getLatestShortageReport(): Promise<ShortageReportEntry | undefined> {
+    const { data, error } = await getSupabase()
+      .from('shortage_reports')
+      .select('id, data')
+      .order('computed_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(`getLatestShortageReport: ${error.message}`);
+    return data ? withReportName(rebuild<ShortageReportEntry>(data)) : undefined;
+  }
+
+  // The dashboard tiles only need numbers: `head: true` returns the count
+  // without downloading a single row.
+  async getDashboardCounts(): Promise<DashboardCounts> {
+    const count = async (table: string): Promise<number> => {
+      const { count: n, error } = await getSupabase()
+        .from(table)
+        .select('id', { count: 'exact', head: true });
+      if (error) throw new Error(`getDashboardCounts(${table}): ${error.message}`);
+      return n ?? 0;
+    };
+    const [products, rawMaterials, components, suppliers, plans] = await Promise.all([
+      count('products'),
+      count('raw_materials'),
+      count('components'),
+      count('suppliers'),
+      count('production_plans'),
+    ]);
+    return { products, rawMaterials, components, suppliers, plans };
   }
 
   async getShortageReport(id: string): Promise<ShortageReportEntry | undefined> {

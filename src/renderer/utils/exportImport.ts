@@ -655,6 +655,7 @@ export async function importPlansJson(
   const stats: ImportStats = { created: 0, updated: 0, skipped: 0, unresolved: 0 };
   const data = JSON.parse(json);
   if (!Array.isArray(data)) throw new Error('Expected JSON array');
+  const batch = new UpsertBatch<Partial<Omit<ProductionPlan, 'id' | 'createdAt'>>>(existing, stats);
   for (const r of data as PlanExportRow[]) {
     const name = (r?.name ?? '').trim();
     if (!name) {
@@ -675,18 +676,10 @@ export async function importPlansJson(
     }
     const status: ProductionPlan['status'] =
       r.status === 'computed' || r.status === 'archived' ? r.status : 'draft';
-    const payload = { name, items, bulkMass, status };
-    const match = findByName(existing, name);
-    // No bulk plan save exists in the API yet, so plans still go one by one;
-    // a failure is still reported as a save error with the partial stats.
-    if (match) {
-      await runSave(stats, () => window.electronAPI.updatePlan(match.id, payload));
-      stats.updated++;
-    } else {
-      const created = await runSave(stats, () => window.electronAPI.createPlan(payload));
-      existing.push(created);
-      stats.created++;
-    }
+    batch.add(name, { name, items, bulkMass, status });
+  }
+  if (batch.items.length > 0) {
+    await runSave(stats, () => window.electronAPI.savePlans(batch.items));
   }
   return stats;
 }

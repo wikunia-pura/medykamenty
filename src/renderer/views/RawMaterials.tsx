@@ -589,7 +589,7 @@ const RawMaterials: React.FC = () => {
     };
     // Only write stock when the user actually edited it here, so tweaking other
     // fields never overwrites import-sourced stock. Editing it manually flags
-    // the item as 'manual' and stamps the date.
+    // the item as 'manual'; the main process stamps the date.
     if (stockDirty) {
       const batches = (editing.stockBatches ?? []).filter(
         (b) => (b.qty ?? 0) !== 0 || b.expiryDate || b.retestExpiryDate,
@@ -604,7 +604,6 @@ const RawMaterials: React.FC = () => {
       payload.stockSource = 'manual';
       // The old import file no longer describes this stock.
       payload.stockSourceFile = undefined;
-      payload.stockUpdatedAt = new Date().toISOString();
     }
     setSaving(true);
     try {

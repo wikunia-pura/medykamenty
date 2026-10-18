@@ -19,6 +19,8 @@ interface Props {
   setEditing: (next: Partial<WorkflowTemplate>) => void;
   onCancel: () => void;
   onSave: () => void | Promise<void>;
+  // A failed save, shown inside the modal (the page behind it is covered).
+  error?: string | null;
   readOnly?: boolean;
 }
 
@@ -27,10 +29,22 @@ const WorkflowTemplateEditorModal: React.FC<Props> = ({
   setEditing,
   onCancel,
   onSave,
+  error,
   readOnly = false,
 }) => {
   const t = useT();
   useEscapeKey(onCancel);
+  // In-flight guard: a double click must not create the template twice.
+  const [saving, setSaving] = useState(false);
+  const handleSave = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await onSave();
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const tasks: TaskTemplate[] = editing.tasks ?? [];
 
@@ -237,6 +251,7 @@ const WorkflowTemplateEditorModal: React.FC<Props> = ({
               })}
             </div>
           </div>
+          {error && <div className="error-text">{error}</div>}
         </div>
         <div className="modal-footer">
           {readOnly ? (
@@ -251,8 +266,8 @@ const WorkflowTemplateEditorModal: React.FC<Props> = ({
               <button
                 type="button"
                 className="btn primary-filled"
-                disabled={!canSave}
-                onClick={onSave}
+                disabled={!canSave || saving}
+                onClick={() => void handleSave()}
               >
                 {t.save}
               </button>

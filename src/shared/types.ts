@@ -870,6 +870,15 @@ export interface ShortageReport {
   dependencyShortages?: DependencyShortageRef[];
 }
 
+// Row counts behind the dashboard tiles.
+export interface DashboardCounts {
+  products: number;
+  rawMaterials: number;
+  components: number;
+  suppliers: number;
+  plans: number;
+}
+
 export interface ShortageReportEntry {
   id: UUID;
   planId: UUID;

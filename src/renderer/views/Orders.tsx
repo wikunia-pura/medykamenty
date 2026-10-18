@@ -46,6 +46,7 @@ const Orders: React.FC<Props> = ({ onOpenOrder, onNavigateForTask }) => {
   const [editing, setEditing] = useState<Partial<Order> | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Order | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -72,10 +73,12 @@ const Orders: React.FC<Props> = ({ onOpenOrder, onNavigateForTask }) => {
   }, []);
 
   const onAdd = () => {
+    setEditError(null);
     setEditing({ name: '', startDate: todayIso(), status: 'draft', notes: '' });
   };
 
   const onEdit = (o: Order) => {
+    setEditError(null);
     setEditing({ ...o });
   };
 
@@ -85,6 +88,8 @@ const Orders: React.FC<Props> = ({ onOpenOrder, onNavigateForTask }) => {
     const startDate = editing.startDate;
     if (!name || !startDate) return;
     setBusy(true);
+    setEditError(null);
+    let createdId: string | null = null;
     try {
       if (editing.id) {
         await window.electronAPI.updateOrder(editing.id, {
@@ -101,6 +106,7 @@ const Orders: React.FC<Props> = ({ onOpenOrder, onNavigateForTask }) => {
           status: editing.status ?? 'draft',
           notes: editing.notes,
         });
+        createdId = created.id;
         if (workflowTemplateId) {
           await window.electronAPI.attachWorkflowToOrder(created.id, workflowTemplateId);
         }
@@ -108,7 +114,16 @@ const Orders: React.FC<Props> = ({ onOpenOrder, onNavigateForTask }) => {
       setEditing(null);
       await reload();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      if (createdId) {
+        // The order exists, only attaching the workflow failed: saving the
+        // modal again would create a second order, so close it and say so.
+        setEditing(null);
+        setError(msg);
+        await reload();
+      } else {
+        setEditError(msg);
+      }
     } finally {
       setBusy(false);
     }
@@ -349,6 +364,7 @@ const Orders: React.FC<Props> = ({ onOpenOrder, onNavigateForTask }) => {
           setEditing={setEditing}
           onCancel={() => setEditing(null)}
           onSave={onSave}
+          error={editError}
         />
       )}
 

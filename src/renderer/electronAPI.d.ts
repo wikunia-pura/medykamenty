@@ -30,6 +30,7 @@ import type {
   RecipeImportSummary,
   ShortageReport,
   ShortageReportEntry,
+  DashboardCounts,
   CostReport,
   EmailBatch,
   MaxProducibleResult,
@@ -219,6 +220,8 @@ export interface ElectronAPI {
 
   // Shortage report history
   listShortageReports(): Promise<ShortageReportEntry[]>;
+  getLatestShortageReport(): Promise<ShortageReportEntry | null>;
+  getDashboardCounts(): Promise<DashboardCounts>;
   getShortageReport(id: string): Promise<ShortageReportEntry | undefined>;
   deleteShortageReport(id: string): Promise<{ ok: boolean }>;
   deleteShortageReports(ids: string[]): Promise<{ deleted: number }>;
@@ -396,6 +399,9 @@ export interface ElectronAPI {
   saveProducts(
     items: { id?: string; patch: Partial<Omit<Product, 'id' | 'createdAt'>> }[],
   ): Promise<Product[]>;
+  savePlans(
+    items: { id?: string; patch: Partial<Omit<ProductionPlan, 'id' | 'createdAt'>> }[],
+  ): Promise<ProductionPlan[]>;
   // Make `supplierId` the preferred supplier of each item (null clears it).
   setPreferredSupplier(
     items: { kind: 'raw' | 'component'; id: string }[],

@@ -986,6 +986,8 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
 
   // ---- Shortage report history ----
   ipcMain.handle(IPC.SHORTAGE_REPORT_LIST, () => db.listShortageReports());
+  ipcMain.handle(IPC.SHORTAGE_REPORT_LATEST, async () => (await db.getLatestShortageReport()) ?? null);
+  ipcMain.handle(IPC.DASHBOARD_COUNTS, () => db.getDashboardCounts());
   ipcMain.handle(IPC.SHORTAGE_REPORT_GET, (_e, id: string) => db.getShortageReport(id));
   ipcMain.handle(IPC.SHORTAGE_REPORT_DELETE, (_e, id: string) => db.deleteShortageReport(id));
   ipcMain.handle(IPC.SHORTAGE_REPORT_DELETE_MANY, (_e, ids: string[]) =>
@@ -1301,13 +1303,14 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
     IPC.CATALOG_SAVE_MANY,
     (
       _e,
-      kind: 'supplier' | 'raw' | 'component' | 'product',
+      kind: 'supplier' | 'raw' | 'component' | 'product' | 'plan',
       items: { id?: string; patch: Record<string, unknown> }[],
       opts?: { priceSource?: PriceChangeSource },
     ) => {
       if (kind === 'supplier') return db.saveSuppliers(items);
       if (kind === 'raw') return db.saveRawMaterials(items, opts);
       if (kind === 'component') return db.saveComponents(items, opts);
+      if (kind === 'plan') return db.savePlans(items);
       return db.saveProducts(items);
     },
   );
