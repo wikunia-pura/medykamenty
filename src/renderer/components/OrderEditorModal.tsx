@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import type { Order, OrderStatus, WorkflowTemplate } from '../../shared/types';
 import { useT } from '../i18n';
-import ModalHeader from './ModalHeader';
+import Modal from './Modal';
 import { IconPlus, IconEdit } from './Icons';
 import Toggle from './Toggle';
-import { useEscapeKey } from '../utils/useEscapeKey';
 
 interface Props {
   editing: Partial<Order>;
@@ -31,7 +30,6 @@ const todayIso = (): string => {
 
 const OrderEditorModal: React.FC<Props> = ({ editing, setEditing, onCancel, onSave, error }) => {
   const t = useT();
-  useEscapeKey(onCancel);
   // In-flight guard: a double click must not create the order twice.
   const [saving, setSaving] = useState(false);
 
@@ -62,92 +60,14 @@ const OrderEditorModal: React.FC<Props> = ({ editing, setEditing, onCancel, onSa
     !!(editing.name && editing.name.trim()) && !!(editing.startDate && editing.startDate);
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal modal-md" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={editing.id ? <IconEdit size={18} /> : <IconPlus size={18} />}
-          tone={editing.id ? 'edit' : 'add'}
-          title={editing.id ? `${t.edit}: ${editing.name ?? ''}` : t.orderNew}
-          onClose={onCancel}
-        />
-        <div className="modal-body">
-          <div className="form-row">
-            <label className="form-label">{t.orderName}</label>
-            <input
-              type="text"
-              className="input"
-              value={editing.name ?? ''}
-              onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-              placeholder={t.orderName}
-              autoFocus
-            />
-          </div>
-          <div className="form-row">
-            <label className="form-label">{t.orderStartDate}</label>
-            <input
-              type="date"
-              className="input"
-              value={editing.startDate ?? todayIso()}
-              onChange={(e) => setEditing({ ...editing, startDate: e.target.value })}
-            />
-          </div>
-          <div className="form-row">
-            <label className="form-label">{t.orderStatus}</label>
-            <select
-              value={editing.status ?? 'draft'}
-              onChange={(e) =>
-                setEditing({ ...editing, status: e.target.value as OrderStatus })
-              }
-            >
-              {statusOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          {isNew && (
-            <div className="form-row">
-              <label className="form-label">{t.workflow}</label>
-              <select
-                value={selectedTemplateId}
-                onChange={(e) => setSelectedTemplateId(e.target.value)}
-                disabled={templates.length === 0}
-              >
-                <option value="">
-                  {templates.length === 0
-                    ? `— ${t.workflowTemplatesEmpty} —`
-                    : `— ${t.noWorkflowAttached} —`}
-                </option>
-                {templates.map((tpl) => (
-                  <option key={tpl.id} value={tpl.id}>
-                    {tpl.name} ({tpl.tasks.length} {t.tasks.toLowerCase()})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          <div className="form-row">
-            <label className="form-label">{t.orderNotes}</label>
-            <textarea
-              value={editing.notes ?? ''}
-              onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
-              rows={3}
-            />
-          </div>
-          {!isNew && (
-            <label className="settings-toggle-row" style={{ marginTop: 6 }}>
-              <span>{t.archivedField}</span>
-              <Toggle
-                checked={!!editing.archived}
-                onChange={(v) => setEditing({ ...editing, archived: v })}
-                ariaLabel={t.archivedField}
-              />
-            </label>
-          )}
-          {error && <div className="error-text">{error}</div>}
-        </div>
-        <div className="modal-footer">
+    <Modal
+      className="modal-md"
+      icon={editing.id ? <IconEdit size={18} /> : <IconPlus size={18} />}
+      tone={editing.id ? 'edit' : 'add'}
+      title={editing.id ? `${t.edit}: ${editing.name ?? ''}` : t.orderNew}
+      onClose={onCancel}
+      footer={
+        <>
           <button type="button" className="btn" onClick={onCancel}>
             {t.cancel}
           </button>
@@ -167,9 +87,85 @@ const OrderEditorModal: React.FC<Props> = ({ editing, setEditing, onCancel, onSa
           >
             {t.save}
           </button>
-        </div>
+        </>
+      }
+    >
+      <div className="form-row">
+        <label className="form-label">{t.orderName}</label>
+        <input
+          type="text"
+          className="input"
+          value={editing.name ?? ''}
+          onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+          placeholder={t.orderName}
+          autoFocus
+        />
       </div>
-    </div>
+      <div className="form-row">
+        <label className="form-label">{t.orderStartDate}</label>
+        <input
+          type="date"
+          className="input"
+          value={editing.startDate ?? todayIso()}
+          onChange={(e) => setEditing({ ...editing, startDate: e.target.value })}
+        />
+      </div>
+      <div className="form-row">
+        <label className="form-label">{t.orderStatus}</label>
+        <select
+          value={editing.status ?? 'draft'}
+          onChange={(e) =>
+            setEditing({ ...editing, status: e.target.value as OrderStatus })
+          }
+        >
+          {statusOptions.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {isNew && (
+        <div className="form-row">
+          <label className="form-label">{t.workflow}</label>
+          <select
+            value={selectedTemplateId}
+            onChange={(e) => setSelectedTemplateId(e.target.value)}
+            disabled={templates.length === 0}
+          >
+            <option value="">
+              {templates.length === 0
+                ? `— ${t.workflowTemplatesEmpty} —`
+                : `— ${t.noWorkflowAttached} —`}
+            </option>
+            {templates.map((tpl) => (
+              <option key={tpl.id} value={tpl.id}>
+                {tpl.name} ({tpl.tasks.length} {t.tasks.toLowerCase()})
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="form-row">
+        <label className="form-label">{t.orderNotes}</label>
+        <textarea
+          value={editing.notes ?? ''}
+          onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
+          rows={3}
+        />
+      </div>
+      {!isNew && (
+        <label className="settings-toggle-row" style={{ marginTop: 6 }}>
+          <span>{t.archivedField}</span>
+          <Toggle
+            checked={!!editing.archived}
+            onChange={(v) => setEditing({ ...editing, archived: v })}
+            ariaLabel={t.archivedField}
+          />
+        </label>
+      )}
+      {error && <div className="error-text">{error}</div>}
+    </Modal>
   );
 };
 

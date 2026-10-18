@@ -8,9 +8,8 @@ import ExistingBatchChooser from './components/ExistingBatchChooser';
 import { I18nProvider, useT } from './i18n';
 import { translations } from './translations';
 import ErrorBoundary from './components/ErrorBoundary';
-import ModalHeader from './components/ModalHeader';
+import Modal from './components/Modal';
 import { IconInfo } from './components/Icons';
-import { useEscapeKey } from './utils/useEscapeKey';
 import { NavigationProvider } from './navigation';
 import type { EmailBatch, Lang, AppSettings, Order, TaskStatus } from '../shared/types';
 import type { ViewKey } from './views/types';
@@ -677,21 +676,23 @@ const AppNoticeDialog: React.FC<{ title: string; text: string; onClose: () => vo
   onClose,
 }) => {
   const t = useT();
-  useEscapeKey(onClose);
   return (
-    <div className="modal-overlay" style={{ zIndex: 1000 }} onClick={onClose}>
-      <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader icon={<IconInfo size={18} />} tone="neutral" title={title} onClose={onClose} />
-        <div className="modal-body" style={{ whiteSpace: 'pre-wrap' }}>
-          {text}
-        </div>
-        <div className="modal-footer">
-          <button type="button" className="btn primary-filled" onClick={onClose}>
-            {t.close}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Modal
+      className="modal-sm"
+      icon={<IconInfo size={18} />}
+      tone="neutral"
+      title={title}
+      onClose={onClose}
+      zIndex={1000}
+      bodyStyle={{ whiteSpace: 'pre-wrap' }}
+      footer={
+        <button type="button" className="btn primary-filled" onClick={onClose}>
+          {t.close}
+        </button>
+      }
+    >
+      {text}
+    </Modal>
   );
 };
 

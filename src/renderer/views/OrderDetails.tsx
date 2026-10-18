@@ -15,7 +15,7 @@ import type {
 } from '../../shared/types';
 import ConfirmDialog from '../components/ConfirmDialog';
 import LoadingOverlay from '../components/LoadingOverlay';
-import ModalHeader from '../components/ModalHeader';
+import Modal from '../components/Modal';
 import OrderEditorModal from '../components/OrderEditorModal';
 import {
   IconEdit,
@@ -35,7 +35,6 @@ import ShortageReportTooltip from '../components/ShortageReportTooltip';
 import PlanEditorModal from '../components/PlanEditorModal';
 import TaskNoteDialog from '../components/TaskNoteDialog';
 import TaskProgressBar, { type TaskAction } from '../components/TaskProgressBar';
-import { useEscapeKey } from '../utils/useEscapeKey';
 import type { T } from '../translations';
 import { appLocale } from '../utils/format';
 
@@ -1226,36 +1225,34 @@ const PickerDialog: React.FC<{
   icon?: React.ReactNode;
 }> = ({ title, options, onCancel, onPick, footer, icon }) => {
   const t = useT();
-  useEscapeKey(onCancel);
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={icon ?? <IconPlus size={18} />}
-          tone="add"
-          title={title}
-          onClose={onCancel}
-        />
-        <div className="modal-body picker-list">
-          {options.length === 0 ? (
-            <p className="empty-hint">{t.noData}</p>
-          ) : (
-            options.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                className="picker-item"
-                onClick={() => onPick(o.id)}
-              >
-                <span className="picker-item-label">{o.label}</span>
-                {o.sub && <span className="picker-item-sub">{o.sub}</span>}
-              </button>
-            ))
-          )}
-        </div>
-        {footer && <div className="picker-footer">{footer}</div>}
+    <Modal
+      className="modal-sm"
+      icon={icon ?? <IconPlus size={18} />}
+      tone="add"
+      title={title}
+      onClose={onCancel}
+      bare
+    >
+      <div className="modal-body picker-list">
+        {options.length === 0 ? (
+          <p className="empty-hint">{t.noData}</p>
+        ) : (
+          options.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              className="picker-item"
+              onClick={() => onPick(o.id)}
+            >
+              <span className="picker-item-label">{o.label}</span>
+              {o.sub && <span className="picker-item-sub">{o.sub}</span>}
+            </button>
+          ))
+        )}
       </div>
-    </div>
+      {footer && <div className="picker-footer">{footer}</div>}
+    </Modal>
   );
 };
 
@@ -1273,7 +1270,6 @@ const TaskEditorDialog: React.FC<{
   }) => void | Promise<void>;
 }> = ({ mode, initial, onCancel, onSave }) => {
   const t = useT();
-  useEscapeKey(onCancel);
   const [name, setName] = useState(initial?.name ?? '');
   const [type, setType] = useState<TaskType>(initial?.type ?? 'custom');
   const [durationDays, setDurationDays] = useState<number>(1);
@@ -1292,81 +1288,14 @@ const TaskEditorDialog: React.FC<{
     !!name.trim() && (mode === 'add' || (startDate && endDate && startDate <= endDate));
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={mode === 'add' ? <IconPlus size={18} /> : <IconEdit size={18} />}
-          tone={mode === 'add' ? 'add' : 'edit'}
-          title={mode === 'add' ? t.addTask : t.edit}
-          onClose={onCancel}
-        />
-        <div className="modal-body">
-          <div className="form-row">
-            <label className="form-label">{t.taskNamePlaceholder}</label>
-            <input
-              type="text"
-              className="input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoFocus
-            />
-          </div>
-          <div className="form-row">
-            <label className="form-label">{t.taskType}</label>
-            <select value={type} onChange={(e) => setType(e.target.value as TaskType)}>
-              {typeOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          {mode === 'add' ? (
-            <div className="form-row">
-              <label className="form-label">
-                {t.taskDuration} ({t.days})
-              </label>
-              <NumberInput
-                className="input"
-                value={durationDays}
-                onChange={(v) => setDurationDays(Math.max(1, v ?? 1))}
-                min={1}
-              />
-            </div>
-          ) : (
-            <>
-              <div className="form-row">
-                <label className="form-label">{t.taskStartDate}</label>
-                <input
-                  type="date"
-                  className="input"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                />
-              </div>
-              <div className="form-row">
-                <label className="form-label">{t.taskEndDate}</label>
-                <input
-                  type="date"
-                  className="input"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                />
-              </div>
-            </>
-          )}
-          <div className="form-row">
-            <label className="form-label">{t.taskNote}</label>
-            <textarea
-              className="input"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder={t.taskNotePlaceholder}
-              rows={3}
-            />
-          </div>
-        </div>
-        <div className="modal-footer">
+    <Modal
+      className="modal-sm"
+      icon={mode === 'add' ? <IconPlus size={18} /> : <IconEdit size={18} />}
+      tone={mode === 'add' ? 'add' : 'edit'}
+      title={mode === 'add' ? t.addTask : t.edit}
+      onClose={onCancel}
+      footer={
+        <>
           <button type="button" className="btn" onClick={onCancel}>
             {t.cancel}
           </button>
@@ -1386,9 +1315,74 @@ const TaskEditorDialog: React.FC<{
           >
             {t.save}
           </button>
-        </div>
+        </>
+      }
+    >
+      <div className="form-row">
+        <label className="form-label">{t.taskNamePlaceholder}</label>
+        <input
+          type="text"
+          className="input"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          autoFocus
+        />
       </div>
-    </div>
+      <div className="form-row">
+        <label className="form-label">{t.taskType}</label>
+        <select value={type} onChange={(e) => setType(e.target.value as TaskType)}>
+          {typeOptions.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {mode === 'add' ? (
+        <div className="form-row">
+          <label className="form-label">
+            {t.taskDuration} ({t.days})
+          </label>
+          <NumberInput
+            className="input"
+            value={durationDays}
+            onChange={(v) => setDurationDays(Math.max(1, v ?? 1))}
+            min={1}
+          />
+        </div>
+      ) : (
+        <>
+          <div className="form-row">
+            <label className="form-label">{t.taskStartDate}</label>
+            <input
+              type="date"
+              className="input"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+            />
+          </div>
+          <div className="form-row">
+            <label className="form-label">{t.taskEndDate}</label>
+            <input
+              type="date"
+              className="input"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </div>
+        </>
+      )}
+      <div className="form-row">
+        <label className="form-label">{t.taskNote}</label>
+        <textarea
+          className="input"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder={t.taskNotePlaceholder}
+          rows={3}
+        />
+      </div>
+    </Modal>
   );
 };
 

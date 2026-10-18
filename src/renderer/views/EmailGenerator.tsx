@@ -36,7 +36,7 @@ import {
 } from '../components/Icons';
 import Toggle from '../components/Toggle';
 import IconButton from '../components/IconButton';
-import ModalHeader from '../components/ModalHeader';
+import Modal from '../components/Modal';
 import { appLocale } from '../utils/format';
 
 interface Props {
@@ -1250,41 +1250,35 @@ const EmailGenerator: React.FC<Props> = ({
       {chooserElement}
 
       {settingsOpen && (
-        <div className="modal-overlay" onClick={() => setSettingsOpen(false)}>
-          <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-            <ModalHeader
-              icon={<IconSettings size={18} />}
-              tone="edit"
-              title={t.settings}
-              onClose={() => setSettingsOpen(false)}
-            />
-            <div className="modal-body">
-              <label className="settings-toggle-row">
-                <span>
-                  {t.showArchived}
-                  {archivedBatchesCount > 0 && (
-                    <span className="hint" style={{ marginLeft: 6 }}>
-                      ({archivedBatchesCount})
-                    </span>
-                  )}
+        <Modal
+          className="modal-sm"
+          icon={<IconSettings size={18} />}
+          tone="edit"
+          title={t.settings}
+          onClose={() => setSettingsOpen(false)}
+          closeOnEscape={false}
+          footer={
+            <button className="btn primary-filled" onClick={() => setSettingsOpen(false)}>
+              {t.close}
+            </button>
+          }
+        >
+          <label className="settings-toggle-row">
+            <span>
+              {t.showArchived}
+              {archivedBatchesCount > 0 && (
+                <span className="hint" style={{ marginLeft: 6 }}>
+                  ({archivedBatchesCount})
                 </span>
-                <Toggle
-                  checked={showArchived}
-                  onChange={setShowArchived}
-                  ariaLabel={t.showArchived}
-                />
-              </label>
-            </div>
-            <div className="modal-footer">
-              <button
-                className="btn primary-filled"
-                onClick={() => setSettingsOpen(false)}
-              >
-                {t.close}
-              </button>
-            </div>
-          </div>
-        </div>
+              )}
+            </span>
+            <Toggle
+              checked={showArchived}
+              onChange={setShowArchived}
+              ariaLabel={t.showArchived}
+            />
+          </label>
+        </Modal>
       )}
 
       {loaderMessage && <LoadingOverlay message={loaderMessage} />}

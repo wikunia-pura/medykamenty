@@ -49,10 +49,9 @@ import SearchableSelect from '../components/SearchableSelect';
 import SupplierPickerModal from '../components/SupplierPickerModal';
 import PlanEditorModal from '../components/PlanEditorModal';
 import ShortageReportTooltip from '../components/ShortageReportTooltip';
-import ModalHeader from '../components/ModalHeader';
+import Modal from '../components/Modal';
 import SegmentedControl from '../components/SegmentedControl';
 import WarehouseMailModal from '../components/WarehouseMailModal';
-import { useEscapeKey } from '../utils/useEscapeKey';
 import { formatPrepareDate } from '../utils/warehouseMail';
 import { localDateIso } from '../../shared/dates';
 import HoverTooltip from '../components/HoverTooltip';
@@ -1799,46 +1798,40 @@ const ShortageReportView: React.FC<Props> = ({
       )}
 
       {settingsOpen && (
-        <div className="modal-overlay" onClick={() => setSettingsOpen(false)}>
-          <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-            <ModalHeader
-              icon={<IconSettings size={18} />}
-              tone="edit"
-              title={t.settings}
-              onClose={() => setSettingsOpen(false)}
-            />
-            <div className="modal-body">
-              {(() => {
-                const archivedCount = history.filter((e) => e.archived).length;
-                return (
-                  <label className="settings-toggle-row">
-                    <span>
-                      {t.showArchived}
-                      {archivedCount > 0 && (
-                        <span className="hint" style={{ marginLeft: 6 }}>
-                          ({archivedCount})
-                        </span>
-                      )}
+        <Modal
+          className="modal-sm"
+          icon={<IconSettings size={18} />}
+          tone="edit"
+          title={t.settings}
+          onClose={() => setSettingsOpen(false)}
+          closeOnEscape={false}
+          footer={
+            <button className="btn primary-filled" onClick={() => setSettingsOpen(false)}>
+              {t.close}
+            </button>
+          }
+        >
+          {(() => {
+            const archivedCount = history.filter((e) => e.archived).length;
+            return (
+              <label className="settings-toggle-row">
+                <span>
+                  {t.showArchived}
+                  {archivedCount > 0 && (
+                    <span className="hint" style={{ marginLeft: 6 }}>
+                      ({archivedCount})
                     </span>
-                    <Toggle
-                      checked={showArchived}
-                      onChange={setShowArchived}
-                      ariaLabel={t.showArchived}
-                    />
-                  </label>
-                );
-              })()}
-            </div>
-            <div className="modal-footer">
-              <button
-                className="btn primary-filled"
-                onClick={() => setSettingsOpen(false)}
-              >
-                {t.close}
-              </button>
-            </div>
-          </div>
-        </div>
+                  )}
+                </span>
+                <Toggle
+                  checked={showArchived}
+                  onChange={setShowArchived}
+                  ariaLabel={t.showArchived}
+                />
+              </label>
+            );
+          })()}
+        </Modal>
       )}
 
       {(() => {
@@ -1917,40 +1910,38 @@ const ReportOrderPicker: React.FC<{
   onPick: (orderId: string) => void;
 }> = ({ orders, onCancel, onPick }) => {
   const t = useT();
-  useEscapeKey(onCancel);
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={<IconLink size={18} />}
-          tone="edit"
-          title={t.linkOrder}
-          onClose={onCancel}
-        />
-        <div className="modal-body picker-list">
-          {orders.length === 0 ? (
-            <p className="empty-hint">{t.ordersEmpty}</p>
-          ) : (
-            orders.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                className="picker-item"
-                onClick={() => onPick(o.id)}
-              >
-                <span className="picker-item-label">{o.name}</span>
-                <span className="picker-item-sub">{o.startDate}</span>
-              </button>
-            ))
-          )}
-        </div>
-        <div className="picker-footer">
-          <button type="button" className="btn" onClick={onCancel}>
-            <IconClose size={12} /> {t.cancel}
-          </button>
-        </div>
+    <Modal
+      className="modal-sm"
+      icon={<IconLink size={18} />}
+      tone="edit"
+      title={t.linkOrder}
+      onClose={onCancel}
+      bare
+    >
+      <div className="modal-body picker-list">
+        {orders.length === 0 ? (
+          <p className="empty-hint">{t.ordersEmpty}</p>
+        ) : (
+          orders.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              className="picker-item"
+              onClick={() => onPick(o.id)}
+            >
+              <span className="picker-item-label">{o.name}</span>
+              <span className="picker-item-sub">{o.startDate}</span>
+            </button>
+          ))
+        )}
       </div>
-    </div>
+      <div className="picker-footer">
+        <button type="button" className="btn" onClick={onCancel}>
+          <IconClose size={12} /> {t.cancel}
+        </button>
+      </div>
+    </Modal>
   );
 };
 

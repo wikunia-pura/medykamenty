@@ -44,7 +44,7 @@ import {
 import Toggle from '../components/Toggle';
 import IconButton from '../components/IconButton';
 import HoverTooltip from '../components/HoverTooltip';
-import ModalHeader from '../components/ModalHeader';
+import Modal from '../components/Modal';
 import ExportImportButtons from '../components/ExportImportButtons';
 import SegmentedControl from '../components/SegmentedControl';
 import { useEscapeKey } from '../utils/useEscapeKey';
@@ -125,10 +125,8 @@ const RawMaterials: React.FC = () => {
   // editing other fields never disturbs import-sourced stock.
   const [stockDirty, setStockDirty] = useState(false);
 
-  useEscapeKey(() => setEditing(null), !!editing);
   useEscapeKey(() => setXlsxSummary(null), !!xlsxSummary);
   useEscapeKey(() => setRawStockAnalysis(null), !!rawStockAnalysis);
-  useEscapeKey(() => setSettingsOpen(false), settingsOpen);
 
   const COLUMNS: ColumnDef[] = useMemo(
     () => [
@@ -1082,251 +1080,18 @@ const RawMaterials: React.FC = () => {
       </div>
 
       {editing && (
-        <div className="modal-overlay" onClick={() => setEditing(null)}>
-          <div className="modal modal-md" onClick={(e) => e.stopPropagation()}>
-            <ModalHeader
-              icon={editing.id ? <IconEdit size={18} /> : <IconPlus size={18} />}
-              tone={editing.id ? 'edit' : 'add'}
-              title={
-                editing.id
-                  ? `${t.edit}: ${editing.name ?? ''}`
-                  : `${t.add} — ${t.rawMaterials.toLowerCase()}`
-              }
-              onClose={() => setEditing(null)}
-            />
-            <div className="modal-body">
-              <div className="form-row">
-                <label>{t.name}</label>
-                <input
-                  className="input"
-                  value={editing.name ?? ''}
-                  onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.symbol}</label>
-                <input
-                  className="input"
-                  value={editing.mpFirmaSymbol ?? ''}
-                  onChange={(e) => setEditing({ ...editing, mpFirmaSymbol: e.target.value })}
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.unit}</label>
-                <SearchableSelect
-                  options={UNITS.map((u) => ({ value: u, label: u }))}
-                  value={editing.unit ?? 'kg'}
-                  onChange={(val) => setEditing({ ...editing, unit: val as Unit })}
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.factorySupplied}</label>
-                <div>
-                  <Toggle
-                    checked={!!editing.factorySupplied}
-                    onChange={(v) => setEditing({ ...editing, factorySupplied: v })}
-                    ariaLabel={t.factorySupplied}
-                  />
-                </div>
-              </div>
-              <div className="form-row">
-                <label>{t.suppliers}</label>
-                <SupplierMultiPicker
-                  suppliers={suppliers.filter((s) => s.type !== 'component')}
-                  selectedIds={editing.supplierIds ?? []}
-                  preferredId={editing.preferredSupplierId}
-                  onChange={(ids, pref) =>
-                    setEditing({ ...editing, supplierIds: ids, preferredSupplierId: pref })
-                  }
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.moq}</label>
-                <NumberInput
-                  className="input"
-                  value={editing.moq}
-                  onChange={(v) => setEditing({ ...editing, moq: v })}
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.leadTime}</label>
-                <NumberInput
-                  className="input"
-                  value={editing.leadTimeDays}
-                  onChange={(v) => setEditing({ ...editing, leadTimeDays: v })}
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.shelfLife}</label>
-                <NumberInput
-                  className="input"
-                  value={editing.shelfLifeMonths}
-                  onChange={(v) => setEditing({ ...editing, shelfLifeMonths: v })}
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.price}</label>
-                <NumberInput
-                  className="input"
-                  step="0.01"
-                  value={editing.lastPurchasePriceNet}
-                  onChange={(v) => setEditing({ ...editing, lastPurchasePriceNet: v })}
-                />
-              </div>
-              <div className="form-row" style={{ alignItems: 'flex-start' }}>
-                <label>{t.priceHistory}</label>
-                <div style={{ flex: 1 }}>
-                  <PriceHistoryList
-                    history={editing.priceHistory}
-                    fallbackCurrency={editing.currency}
-                  />
-                </div>
-              </div>
-              <div className="form-row">
-                <label>{t.currency}</label>
-                <input
-                  className="input"
-                  value={editing.currency ?? ''}
-                  placeholder="PLN"
-                  onChange={(e) => setEditing({ ...editing, currency: e.target.value })}
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.overage} (%)</label>
-                <NumberInput
-                  className="input"
-                  step="0.1"
-                  value={editing.overagePct}
-                  placeholder={String(defaultOveragePct)}
-                  onChange={(v) => setEditing({ ...editing, overagePct: v })}
-                />
-              </div>
-              <div className="hint" style={{ marginTop: -4, marginBottom: 8 }}>
-                {t.overageInheritHint.replace('{n}', String(defaultOveragePct))}
-              </div>
-              <div className="form-row">
-                <label>{t.notes}</label>
-                <textarea
-                  value={editing.notes ?? ''}
-                  onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
-                />
-              </div>
-              {/* Stock is editable inline on the list, so it is here too: a
-                  flat value while there are no batches (with batches the
-                  stock is their sum, edited per batch below). */}
-              {(editing.stockBatches ?? []).length === 0 && (
-                <div className="form-row">
-                  <label>
-                    {t.stock} ({editing.unit ?? 'kg'})
-                  </label>
-                  <NumberInput
-                    className="input"
-                    step="0.001"
-                    value={editing.stockQty}
-                    onChange={(v) => {
-                      setEditing({ ...editing, stockQty: v });
-                      setStockDirty(true);
-                    }}
-                  />
-                </div>
-              )}
-              <div className="form-row" style={{ alignItems: 'flex-start' }}>
-                <label>{t.stockBatches}</label>
-                <div style={{ flex: 1 }}>
-                  {(editing.stockBatches ?? []).length > 0 && (
-                    <table className="table batch-table">
-                      <thead>
-                        <tr>
-                          <th className="num">{t.stock}</th>
-                          <th>{t.expiry}</th>
-                          <th>{t.expiryRetest}</th>
-                          <th>{t.notes}</th>
-                          <th className="actions" />
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(editing.stockBatches ?? []).map((b, idx) => {
-                          const expired = isExpired(b);
-                          return (
-                            <tr key={b.id} className={expired ? 'stock-batch-expired' : undefined}>
-                              <td className="num">
-                                <NumberInput
-                                  className="input"
-                                  style={{ width: 90 }}
-                                  value={b.qty}
-                                  emptyValue={0}
-                                  step="0.001"
-                                  onChange={(v) => updateBatch(idx, { qty: v ?? 0 })}
-                                />
-                              </td>
-                              <td>
-                                <input
-                                  type="date"
-                                  className="input"
-                                  value={b.expiryDate ?? ''}
-                                  onChange={(e) =>
-                                    updateBatch(idx, { expiryDate: e.target.value || undefined })
-                                  }
-                                />
-                                {expired && <span className="stock-batch-flag">{t.expired}</span>}
-                              </td>
-                              <td>
-                                <input
-                                  type="date"
-                                  className="input"
-                                  value={b.retestExpiryDate ?? ''}
-                                  onChange={(e) =>
-                                    updateBatch(idx, {
-                                      retestExpiryDate: e.target.value || undefined,
-                                    })
-                                  }
-                                />
-                              </td>
-                              <td>
-                                <input
-                                  className="input"
-                                  value={b.note ?? ''}
-                                  onChange={(e) =>
-                                    updateBatch(idx, { note: e.target.value || undefined })
-                                  }
-                                />
-                              </td>
-                              <td className="actions">
-                                <IconButton
-                                  className="btn-sm soft-danger"
-                                  icon={<IconClose size={12} />}
-                                  label={t.delete}
-                                  onClick={() => removeBatch(idx)}
-                                />
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  )}
-                  <div className="row" style={{ gap: 8, marginTop: 6, alignItems: 'center' }}>
-                    <button type="button" className="btn btn-sm soft-edit" onClick={addBatch}>
-                      <IconPlus size={13} /> {t.stockBatchAdd}
-                    </button>
-                    {(editing.stockBatches ?? []).length > 0 && (
-                      <span className="hint">
-                        {t.stock}:{' '}
-                        {(editing.stockBatches ?? [])
-                          .reduce((s, b) => s + (b.qty ?? 0), 0)
-                          .toLocaleString(appLocale())}{' '}
-                        {editing.unit}
-                      </span>
-                    )}
-                  </div>
-                  <div className="hint" style={{ marginTop: 4 }}>
-                    {t.stockBatchesEditHint}
-                  </div>
-                </div>
-              </div>
-              {editError && <div className="error-text">{editError}</div>}
-            </div>
-            <div className="modal-footer">
+        <Modal
+          className="modal-md"
+          icon={editing.id ? <IconEdit size={18} /> : <IconPlus size={18} />}
+          tone={editing.id ? 'edit' : 'add'}
+          title={
+            editing.id
+              ? `${t.edit}: ${editing.name ?? ''}`
+              : `${t.add} — ${t.rawMaterials.toLowerCase()}`
+          }
+          onClose={() => setEditing(null)}
+          footer={
+            <>
               <button className="btn" onClick={() => setEditing(null)}>
                 {t.cancel}
               </button>
@@ -1337,9 +1102,240 @@ const RawMaterials: React.FC = () => {
               >
                 {t.save}
               </button>
+            </>
+          }
+        >
+          <div className="form-row">
+            <label>{t.name}</label>
+            <input
+              className="input"
+              value={editing.name ?? ''}
+              onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.symbol}</label>
+            <input
+              className="input"
+              value={editing.mpFirmaSymbol ?? ''}
+              onChange={(e) => setEditing({ ...editing, mpFirmaSymbol: e.target.value })}
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.unit}</label>
+            <SearchableSelect
+              options={UNITS.map((u) => ({ value: u, label: u }))}
+              value={editing.unit ?? 'kg'}
+              onChange={(val) => setEditing({ ...editing, unit: val as Unit })}
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.factorySupplied}</label>
+            <div>
+              <Toggle
+                checked={!!editing.factorySupplied}
+                onChange={(v) => setEditing({ ...editing, factorySupplied: v })}
+                ariaLabel={t.factorySupplied}
+              />
             </div>
           </div>
-        </div>
+          <div className="form-row">
+            <label>{t.suppliers}</label>
+            <SupplierMultiPicker
+              suppliers={suppliers.filter((s) => s.type !== 'component')}
+              selectedIds={editing.supplierIds ?? []}
+              preferredId={editing.preferredSupplierId}
+              onChange={(ids, pref) =>
+                setEditing({ ...editing, supplierIds: ids, preferredSupplierId: pref })
+              }
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.moq}</label>
+            <NumberInput
+              className="input"
+              value={editing.moq}
+              onChange={(v) => setEditing({ ...editing, moq: v })}
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.leadTime}</label>
+            <NumberInput
+              className="input"
+              value={editing.leadTimeDays}
+              onChange={(v) => setEditing({ ...editing, leadTimeDays: v })}
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.shelfLife}</label>
+            <NumberInput
+              className="input"
+              value={editing.shelfLifeMonths}
+              onChange={(v) => setEditing({ ...editing, shelfLifeMonths: v })}
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.price}</label>
+            <NumberInput
+              className="input"
+              step="0.01"
+              value={editing.lastPurchasePriceNet}
+              onChange={(v) => setEditing({ ...editing, lastPurchasePriceNet: v })}
+            />
+          </div>
+          <div className="form-row" style={{ alignItems: 'flex-start' }}>
+            <label>{t.priceHistory}</label>
+            <div style={{ flex: 1 }}>
+              <PriceHistoryList
+                history={editing.priceHistory}
+                fallbackCurrency={editing.currency}
+              />
+            </div>
+          </div>
+          <div className="form-row">
+            <label>{t.currency}</label>
+            <input
+              className="input"
+              value={editing.currency ?? ''}
+              placeholder="PLN"
+              onChange={(e) => setEditing({ ...editing, currency: e.target.value })}
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.overage} (%)</label>
+            <NumberInput
+              className="input"
+              step="0.1"
+              value={editing.overagePct}
+              placeholder={String(defaultOveragePct)}
+              onChange={(v) => setEditing({ ...editing, overagePct: v })}
+            />
+          </div>
+          <div className="hint" style={{ marginTop: -4, marginBottom: 8 }}>
+            {t.overageInheritHint.replace('{n}', String(defaultOveragePct))}
+          </div>
+          <div className="form-row">
+            <label>{t.notes}</label>
+            <textarea
+              value={editing.notes ?? ''}
+              onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
+            />
+          </div>
+          {/* Stock is editable inline on the list, so it is here too: a
+              flat value while there are no batches (with batches the
+              stock is their sum, edited per batch below). */}
+          {(editing.stockBatches ?? []).length === 0 && (
+            <div className="form-row">
+              <label>
+                {t.stock} ({editing.unit ?? 'kg'})
+              </label>
+              <NumberInput
+                className="input"
+                step="0.001"
+                value={editing.stockQty}
+                onChange={(v) => {
+                  setEditing({ ...editing, stockQty: v });
+                  setStockDirty(true);
+                }}
+              />
+            </div>
+          )}
+          <div className="form-row" style={{ alignItems: 'flex-start' }}>
+            <label>{t.stockBatches}</label>
+            <div style={{ flex: 1 }}>
+              {(editing.stockBatches ?? []).length > 0 && (
+                <table className="table batch-table">
+                  <thead>
+                    <tr>
+                      <th className="num">{t.stock}</th>
+                      <th>{t.expiry}</th>
+                      <th>{t.expiryRetest}</th>
+                      <th>{t.notes}</th>
+                      <th className="actions" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(editing.stockBatches ?? []).map((b, idx) => {
+                      const expired = isExpired(b);
+                      return (
+                        <tr key={b.id} className={expired ? 'stock-batch-expired' : undefined}>
+                          <td className="num">
+                            <NumberInput
+                              className="input"
+                              style={{ width: 90 }}
+                              value={b.qty}
+                              emptyValue={0}
+                              step="0.001"
+                              onChange={(v) => updateBatch(idx, { qty: v ?? 0 })}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="date"
+                              className="input"
+                              value={b.expiryDate ?? ''}
+                              onChange={(e) =>
+                                updateBatch(idx, { expiryDate: e.target.value || undefined })
+                              }
+                            />
+                            {expired && <span className="stock-batch-flag">{t.expired}</span>}
+                          </td>
+                          <td>
+                            <input
+                              type="date"
+                              className="input"
+                              value={b.retestExpiryDate ?? ''}
+                              onChange={(e) =>
+                                updateBatch(idx, {
+                                  retestExpiryDate: e.target.value || undefined,
+                                })
+                              }
+                            />
+                          </td>
+                          <td>
+                            <input
+                              className="input"
+                              value={b.note ?? ''}
+                              onChange={(e) =>
+                                updateBatch(idx, { note: e.target.value || undefined })
+                              }
+                            />
+                          </td>
+                          <td className="actions">
+                            <IconButton
+                              className="btn-sm soft-danger"
+                              icon={<IconClose size={12} />}
+                              label={t.delete}
+                              onClick={() => removeBatch(idx)}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+              <div className="row" style={{ gap: 8, marginTop: 6, alignItems: 'center' }}>
+                <button type="button" className="btn btn-sm soft-edit" onClick={addBatch}>
+                  <IconPlus size={13} /> {t.stockBatchAdd}
+                </button>
+                {(editing.stockBatches ?? []).length > 0 && (
+                  <span className="hint">
+                    {t.stock}:{' '}
+                    {(editing.stockBatches ?? [])
+                      .reduce((s, b) => s + (b.qty ?? 0), 0)
+                      .toLocaleString(appLocale())}{' '}
+                    {editing.unit}
+                  </span>
+                )}
+              </div>
+              <div className="hint" style={{ marginTop: 4 }}>
+                {t.stockBatchesEditHint}
+              </div>
+            </div>
+          </div>
+          {editError && <div className="error-text">{editError}</div>}
+        </Modal>
       )}
 
       {confirmDelete && (
@@ -1403,74 +1399,70 @@ const RawMaterials: React.FC = () => {
       {blockedBy && <BlockedByDialog blockedBy={blockedBy} onClose={() => setBlockedBy(null)} />}
 
       {settingsOpen && (
-        <div className="modal-overlay" onClick={() => setSettingsOpen(false)}>
-          <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-            <ModalHeader
-              icon={<IconSettings size={18} />}
-              tone="edit"
-              title={t.settings}
-              onClose={() => setSettingsOpen(false)}
+        <Modal
+          className="modal-sm"
+          icon={<IconSettings size={18} />}
+          tone="edit"
+          title={t.settings}
+          onClose={() => setSettingsOpen(false)}
+          footer={
+            <button className="btn primary-filled" onClick={() => setSettingsOpen(false)}>
+              {t.close}
+            </button>
+          }
+        >
+          <div className="form-row">
+            <label>{t.overageDefaultRaw}</label>
+            <NumberInput
+              className="input"
+              step="0.1"
+              value={defaultOveragePct}
+              emptyValue={0}
+              onChange={onChangeDefaultOverage}
             />
-            <div className="modal-body">
-              <div className="form-row">
-                <label>{t.overageDefaultRaw}</label>
-                <NumberInput
-                  className="input"
-                  step="0.1"
-                  value={defaultOveragePct}
-                  emptyValue={0}
-                  onChange={onChangeDefaultOverage}
-                />
-              </div>
-              <div className="hint" style={{ marginTop: -4, marginBottom: 12 }}>
-                {t.overageInheritHint.replace('{n}', String(defaultOveragePct))}
-              </div>
-              <div className="form-row">
-                <label>{t.overageSetForAll}</label>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <NumberInput
-                    className="input"
-                    step="0.1"
-                    value={overageForAll}
-                    placeholder={String(defaultOveragePct)}
-                    onChange={setOverageForAll}
-                  />
-                  <button
-                    type="button"
-                    className="btn"
-                    disabled={overageForAll === undefined}
-                    onClick={() =>
-                      overageForAll !== undefined && setConfirmOverageForAll(overageForAll)
-                    }
-                  >
-                    {t.overageSetForAll}
-                  </button>
-                </div>
-              </div>
-              <div className="hint" style={{ marginTop: -4, marginBottom: 12 }}>
-                {t.overageSetForAllHint}
-              </div>
-              <div className="form-row">
-                <label>{t.overageResetAll}</label>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => setConfirmResetOverageAll(true)}
-                >
-                  {t.overageResetAll}
-                </button>
-              </div>
-              <div className="hint" style={{ marginTop: -4 }}>
-                {t.overageResetAllHint}
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button className="btn primary-filled" onClick={() => setSettingsOpen(false)}>
-                {t.close}
+          </div>
+          <div className="hint" style={{ marginTop: -4, marginBottom: 12 }}>
+            {t.overageInheritHint.replace('{n}', String(defaultOveragePct))}
+          </div>
+          <div className="form-row">
+            <label>{t.overageSetForAll}</label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <NumberInput
+                className="input"
+                step="0.1"
+                value={overageForAll}
+                placeholder={String(defaultOveragePct)}
+                onChange={setOverageForAll}
+              />
+              <button
+                type="button"
+                className="btn"
+                disabled={overageForAll === undefined}
+                onClick={() =>
+                  overageForAll !== undefined && setConfirmOverageForAll(overageForAll)
+                }
+              >
+                {t.overageSetForAll}
               </button>
             </div>
           </div>
-        </div>
+          <div className="hint" style={{ marginTop: -4, marginBottom: 12 }}>
+            {t.overageSetForAllHint}
+          </div>
+          <div className="form-row">
+            <label>{t.overageResetAll}</label>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setConfirmResetOverageAll(true)}
+            >
+              {t.overageResetAll}
+            </button>
+          </div>
+          <div className="hint" style={{ marginTop: -4 }}>
+            {t.overageResetAllHint}
+          </div>
+        </Modal>
       )}
 
       {loaderMessage && <LoadingOverlay message={loaderMessage} />}
@@ -1496,51 +1488,17 @@ const RawMaterialsImportModeDialog: React.FC<ModeDialogProps> = ({
   busy,
 }) => {
   const t = useT();
-  useEscapeKey(onCancel, !busy);
   return (
-    <div className="modal-overlay" onClick={busy ? undefined : onCancel}>
-      <div className="modal modal-md" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={<IconImport size={18} />}
-          tone="add"
-          title={t.rawMaterialsImportDialogTitle}
-          onClose={onCancel}
-        />
-        <div className="modal-body">
-          <label className="form-row" style={{ alignItems: 'flex-start', cursor: 'pointer' }}>
-            <input
-              type="radio"
-              name="raw-import-mode"
-              checked={mode === 'merge'}
-              onChange={() => onChange('merge')}
-              disabled={busy}
-              style={{ marginTop: 4 }}
-            />
-            <div style={{ marginLeft: 8 }}>
-              <strong>{t.rawMaterialsImportModeMerge}</strong>
-              <div className="hint" style={{ marginTop: 4 }}>
-                {t.rawMaterialsImportModeMergeDesc}
-              </div>
-            </div>
-          </label>
-          <label className="form-row" style={{ alignItems: 'flex-start', cursor: 'pointer' }}>
-            <input
-              type="radio"
-              name="raw-import-mode"
-              checked={mode === 'overwrite'}
-              onChange={() => onChange('overwrite')}
-              disabled={busy}
-              style={{ marginTop: 4 }}
-            />
-            <div style={{ marginLeft: 8 }}>
-              <strong>{t.rawMaterialsImportModeOverwrite}</strong>
-              <div className="hint" style={{ marginTop: 4 }}>
-                {t.rawMaterialsImportModeOverwriteDesc}
-              </div>
-            </div>
-          </label>
-        </div>
-        <div className="modal-footer">
+    <Modal
+      className="modal-md"
+      icon={<IconImport size={18} />}
+      tone="add"
+      title={t.rawMaterialsImportDialogTitle}
+      onClose={onCancel}
+      closeOnOverlay={!busy}
+      closeOnEscape={!busy}
+      footer={
+        <>
           <button className="btn" onClick={onCancel} disabled={busy}>
             {t.cancel}
           </button>
@@ -1551,9 +1509,42 @@ const RawMaterialsImportModeDialog: React.FC<ModeDialogProps> = ({
           >
             {t.rawMaterialsImportConfirm}
           </button>
+        </>
+      }
+    >
+      <label className="form-row" style={{ alignItems: 'flex-start', cursor: 'pointer' }}>
+        <input
+          type="radio"
+          name="raw-import-mode"
+          checked={mode === 'merge'}
+          onChange={() => onChange('merge')}
+          disabled={busy}
+          style={{ marginTop: 4 }}
+        />
+        <div style={{ marginLeft: 8 }}>
+          <strong>{t.rawMaterialsImportModeMerge}</strong>
+          <div className="hint" style={{ marginTop: 4 }}>
+            {t.rawMaterialsImportModeMergeDesc}
+          </div>
         </div>
-      </div>
-    </div>
+      </label>
+      <label className="form-row" style={{ alignItems: 'flex-start', cursor: 'pointer' }}>
+        <input
+          type="radio"
+          name="raw-import-mode"
+          checked={mode === 'overwrite'}
+          onChange={() => onChange('overwrite')}
+          disabled={busy}
+          style={{ marginTop: 4 }}
+        />
+        <div style={{ marginLeft: 8 }}>
+          <strong>{t.rawMaterialsImportModeOverwrite}</strong>
+          <div className="hint" style={{ marginTop: 4 }}>
+            {t.rawMaterialsImportModeOverwriteDesc}
+          </div>
+        </div>
+      </label>
+    </Modal>
   );
 };
 
@@ -1564,66 +1555,61 @@ interface XlsxSummaryModalProps {
 
 const XlsxImportSummaryModal: React.FC<XlsxSummaryModalProps> = ({ summary, onClose }) => {
   const t = useT();
-  useEscapeKey(onClose);
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal modal-md" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={<IconImport size={18} />}
-          tone="add"
-          title={t.rawMaterialsImportSummary}
-          onClose={onClose}
-        />
-        <div className="modal-body">
-          <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
-            <li>
-              {t.rawMaterialsImportRawCreated}: <strong>{summary.rawCreated}</strong>
-            </li>
-            <li>
-              {t.rawMaterialsImportRawUpdated}: <strong>{summary.rawUpdated}</strong>
-            </li>
-            {summary.rawSkipped > 0 && (
-              <li>
-                {t.rawMaterialsImportRawSkipped}: <strong>{summary.rawSkipped}</strong>
+    <Modal
+      className="modal-md"
+      icon={<IconImport size={18} />}
+      tone="add"
+      title={t.rawMaterialsImportSummary}
+      onClose={onClose}
+      footer={
+        <button className="btn primary-filled" onClick={onClose}>
+          <IconClose size={13} /> {t.close}
+        </button>
+      }
+    >
+      <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
+        <li>
+          {t.rawMaterialsImportRawCreated}: <strong>{summary.rawCreated}</strong>
+        </li>
+        <li>
+          {t.rawMaterialsImportRawUpdated}: <strong>{summary.rawUpdated}</strong>
+        </li>
+        {summary.rawSkipped > 0 && (
+          <li>
+            {t.rawMaterialsImportRawSkipped}: <strong>{summary.rawSkipped}</strong>
+          </li>
+        )}
+        {summary.rawDeleted > 0 && (
+          <li>
+            {t.rawMaterialsImportRawDeleted}: <strong>{summary.rawDeleted}</strong>
+          </li>
+        )}
+        <li>
+          {t.rawMaterialsImportSuppliersCreated}: <strong>{summary.suppliersCreated}</strong>
+        </li>
+        <li>
+          {t.rawMaterialsImportSuppliersUpdated}: <strong>{summary.suppliersUpdated}</strong>
+        </li>
+      </ul>
+      {summary.warnings.length > 0 && (
+        <div style={{ marginTop: 16 }}>
+          <div style={{ marginBottom: 6 }}>
+            <strong>{t.rawMaterialsImportWarnings}</strong> ({summary.warnings.length})
+          </div>
+          <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.5 }}>
+            {summary.warnings.slice(0, 20).map((w, i) => (
+              <li key={i} className="hint">
+                {w}
               </li>
+            ))}
+            {summary.warnings.length > 20 && (
+              <li className="hint">… +{summary.warnings.length - 20}</li>
             )}
-            {summary.rawDeleted > 0 && (
-              <li>
-                {t.rawMaterialsImportRawDeleted}: <strong>{summary.rawDeleted}</strong>
-              </li>
-            )}
-            <li>
-              {t.rawMaterialsImportSuppliersCreated}: <strong>{summary.suppliersCreated}</strong>
-            </li>
-            <li>
-              {t.rawMaterialsImportSuppliersUpdated}: <strong>{summary.suppliersUpdated}</strong>
-            </li>
           </ul>
-          {summary.warnings.length > 0 && (
-            <div style={{ marginTop: 16 }}>
-              <div style={{ marginBottom: 6 }}>
-                <strong>{t.rawMaterialsImportWarnings}</strong> ({summary.warnings.length})
-              </div>
-              <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.5 }}>
-                {summary.warnings.slice(0, 20).map((w, i) => (
-                  <li key={i} className="hint">
-                    {w}
-                  </li>
-                ))}
-                {summary.warnings.length > 20 && (
-                  <li className="hint">… +{summary.warnings.length - 20}</li>
-                )}
-              </ul>
-            </div>
-          )}
         </div>
-        <div className="modal-footer">
-          <button className="btn primary-filled" onClick={onClose}>
-            <IconClose size={13} /> {t.close}
-          </button>
-        </div>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 };
 
@@ -1673,7 +1659,6 @@ const BatchTooltip: React.FC<{
 
 const RawStockDiffModal: React.FC<RawStockDiffModalProps> = ({ analysis, onCancel, onApply }) => {
   const t = useT();
-  useEscapeKey(onCancel);
   const mismatches = useMemo(
     () => analysis.matches.filter(needsRawStockDecision),
     [analysis],
@@ -1711,187 +1696,183 @@ const RawStockDiffModal: React.FC<RawStockDiffModalProps> = ({ analysis, onCance
   const fmt = (n?: number) => (n === undefined ? '—' : n.toLocaleString(appLocale()));
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal modal-xl" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={<IconImport size={18} />}
-          tone="add"
-          title={
-            hasSumMismatch && !hasManualConflict ? t.rawStockDiffTitle : t.rawStockDecisionTitle
-          }
-          onClose={onCancel}
-        />
-        <div className="modal-body">
-          {(analysis.warnings ?? []).length > 0 && (
-            <div style={{ marginBottom: 16 }}>
-              <div className="warn-text" style={{ fontWeight: 600, marginBottom: 4 }}>
-                {t.rawStockParseWarnings} ({(analysis.warnings ?? []).length})
-              </div>
-              <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.5 }}>
-                {(analysis.warnings ?? []).map((w, i) => (
-                  <li key={i} className="hint">
-                    {w}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {mismatches.length > 0 && (
-            <>
-              {hasSumMismatch && (
-                <div className="hint" style={{ marginBottom: 12 }}>
-                  {t.rawStockDiffIntro}
-                </div>
-              )}
-              {hasManualConflict && (
-                <div className="warn-text" style={{ marginBottom: 12, fontSize: 12 }}>
-                  {t.rawStockManualConflictIntro}
-                </div>
-              )}
-              {unmatched.length > 0 && (
-                <div className="warn-text" style={{ marginBottom: 12, fontSize: 12 }}>
-                  {t.magazynStockUnmatchedNotice.replace('{n}', String(unmatched.length))}
-                </div>
-              )}
-              <div className="apply-all-row">
-                <span className="apply-all-label">{t.applyToAllLabel}</span>
-                <button type="button" className="btn btn-sm" onClick={() => setAll('reject')}>
-                  {t.rawStockRejectAll}
-                </button>
-                <button type="button" className="btn btn-sm" onClick={() => setAll('take')}>
-                  {t.rawStockTakeAll}
-                </button>
-              </div>
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>{t.name}</th>
-                      <th>{t.rawStockReasonCol}</th>
-                      <th className="num">{t.magazynStockColCurrent}</th>
-                      <th className="num">{t.rawStockBatchSum}</th>
-                      <th className="num">{t.rawStockReportedTotal}</th>
-                      <th>{t.magazynStockColDecision}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {mismatches.map((m) => {
-                      const action = actions.get(m.itemId) ?? 'take';
-                      return (
-                        <tr key={m.itemId}>
-                          <td className="col-wrap">
-                            {m.name}
-                            <BatchTooltip batches={m.batches} unit={m.unit} />
-                          </td>
-                          <td>
-                            {isManualConflict(m) && (
-                              <span className="tag warn">{t.rawStockReasonManual}</span>
-                            )}{' '}
-                            {m.sumMismatch && (
-                              <span className="tag">{t.rawStockReasonSumMismatch}</span>
-                            )}
-                          </td>
-                          <td className="num">
-                            {fmt(m.currentQty)} {m.unit}
-                          </td>
-                          <td className="num">
-                            {fmt(m.batchSum)} {m.unit}
-                          </td>
-                          <td className="num">
-                            {fmt(m.reportedTotal)} {m.unit}
-                          </td>
-                          <td>
-                            <SegmentedControl
-                              size="sm"
-                              ariaLabel={m.name}
-                              value={action}
-                              onChange={(v) => setOne(m.itemId, v)}
-                              options={[
-                                { value: 'reject', label: t.rawStockReject, tone: 'danger' },
-                                { value: 'take', label: t.rawStockTake, tone: 'success' },
-                              ]}
-                            />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-
-          {unmatched.length > 0 && (
-            <>
-              <div
-                className="hint"
-                style={{ marginBottom: 12, marginTop: mismatches.length > 0 ? 20 : 0 }}
-              >
-                {t.magazynStockUnmatchedIntro.replace('{n}', String(unmatched.length))}
-              </div>
-              <div className="apply-all-row">
-                <span className="apply-all-label">{t.applyToAllLabel}</span>
-                <button type="button" className="btn btn-sm" onClick={() => setCreateAll(false)}>
-                  {t.magazynStockIgnoreAll}
-                </button>
-                <button type="button" className="btn btn-sm" onClick={() => setCreateAll(true)}>
-                  {t.magazynStockCreateAll}
-                </button>
-              </div>
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>{t.name}</th>
-                      <th className="num">{t.rawStockBatchSum}</th>
-                      <th>{t.magazynStockColDecision}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {unmatched.map((u) => {
-                      const create = createSet.has(u.name);
-                      return (
-                        <tr key={u.name}>
-                          <td className="col-wrap">
-                            {u.name}
-                            <BatchTooltip batches={u.batches} unit={u.unit} />
-                          </td>
-                          <td className="num">
-                            {fmt(u.batchSum)} {u.unit}
-                          </td>
-                          <td>
-                            <SegmentedControl
-                              size="sm"
-                              ariaLabel={u.name}
-                              value={create ? 'create' : 'ignore'}
-                              onChange={(v) => {
-                                if ((v === 'create') !== create) toggleCreate(u.name);
-                              }}
-                              options={[
-                                { value: 'ignore', label: t.magazynStockIgnore, tone: 'neutral' },
-                                { value: 'create', label: t.magazynStockCreate, tone: 'success' },
-                              ]}
-                            />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
-        <div className="modal-footer">
+    <Modal
+      className="modal-xl"
+      icon={<IconImport size={18} />}
+      tone="add"
+      title={hasSumMismatch && !hasManualConflict ? t.rawStockDiffTitle : t.rawStockDecisionTitle}
+      onClose={onCancel}
+      footer={
+        <>
           <button className="btn" onClick={onCancel}>
             {t.cancel}
           </button>
           <button className="btn primary-filled" onClick={() => onApply(actions, createSet)}>
             {t.magazynStockApply}
           </button>
+        </>
+      }
+    >
+      {(analysis.warnings ?? []).length > 0 && (
+        <div style={{ marginBottom: 16 }}>
+          <div className="warn-text" style={{ fontWeight: 600, marginBottom: 4 }}>
+            {t.rawStockParseWarnings} ({(analysis.warnings ?? []).length})
+          </div>
+          <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.5 }}>
+            {(analysis.warnings ?? []).map((w, i) => (
+              <li key={i} className="hint">
+                {w}
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
-    </div>
+      )}
+      {mismatches.length > 0 && (
+        <>
+          {hasSumMismatch && (
+            <div className="hint" style={{ marginBottom: 12 }}>
+              {t.rawStockDiffIntro}
+            </div>
+          )}
+          {hasManualConflict && (
+            <div className="warn-text" style={{ marginBottom: 12, fontSize: 12 }}>
+              {t.rawStockManualConflictIntro}
+            </div>
+          )}
+          {unmatched.length > 0 && (
+            <div className="warn-text" style={{ marginBottom: 12, fontSize: 12 }}>
+              {t.magazynStockUnmatchedNotice.replace('{n}', String(unmatched.length))}
+            </div>
+          )}
+          <div className="apply-all-row">
+            <span className="apply-all-label">{t.applyToAllLabel}</span>
+            <button type="button" className="btn btn-sm" onClick={() => setAll('reject')}>
+              {t.rawStockRejectAll}
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => setAll('take')}>
+              {t.rawStockTakeAll}
+            </button>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>{t.name}</th>
+                  <th>{t.rawStockReasonCol}</th>
+                  <th className="num">{t.magazynStockColCurrent}</th>
+                  <th className="num">{t.rawStockBatchSum}</th>
+                  <th className="num">{t.rawStockReportedTotal}</th>
+                  <th>{t.magazynStockColDecision}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mismatches.map((m) => {
+                  const action = actions.get(m.itemId) ?? 'take';
+                  return (
+                    <tr key={m.itemId}>
+                      <td className="col-wrap">
+                        {m.name}
+                        <BatchTooltip batches={m.batches} unit={m.unit} />
+                      </td>
+                      <td>
+                        {isManualConflict(m) && (
+                          <span className="tag warn">{t.rawStockReasonManual}</span>
+                        )}{' '}
+                        {m.sumMismatch && (
+                          <span className="tag">{t.rawStockReasonSumMismatch}</span>
+                        )}
+                      </td>
+                      <td className="num">
+                        {fmt(m.currentQty)} {m.unit}
+                      </td>
+                      <td className="num">
+                        {fmt(m.batchSum)} {m.unit}
+                      </td>
+                      <td className="num">
+                        {fmt(m.reportedTotal)} {m.unit}
+                      </td>
+                      <td>
+                        <SegmentedControl
+                          size="sm"
+                          ariaLabel={m.name}
+                          value={action}
+                          onChange={(v) => setOne(m.itemId, v)}
+                          options={[
+                            { value: 'reject', label: t.rawStockReject, tone: 'danger' },
+                            { value: 'take', label: t.rawStockTake, tone: 'success' },
+                          ]}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {unmatched.length > 0 && (
+        <>
+          <div
+            className="hint"
+            style={{ marginBottom: 12, marginTop: mismatches.length > 0 ? 20 : 0 }}
+          >
+            {t.magazynStockUnmatchedIntro.replace('{n}', String(unmatched.length))}
+          </div>
+          <div className="apply-all-row">
+            <span className="apply-all-label">{t.applyToAllLabel}</span>
+            <button type="button" className="btn btn-sm" onClick={() => setCreateAll(false)}>
+              {t.magazynStockIgnoreAll}
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => setCreateAll(true)}>
+              {t.magazynStockCreateAll}
+            </button>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>{t.name}</th>
+                  <th className="num">{t.rawStockBatchSum}</th>
+                  <th>{t.magazynStockColDecision}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {unmatched.map((u) => {
+                  const create = createSet.has(u.name);
+                  return (
+                    <tr key={u.name}>
+                      <td className="col-wrap">
+                        {u.name}
+                        <BatchTooltip batches={u.batches} unit={u.unit} />
+                      </td>
+                      <td className="num">
+                        {fmt(u.batchSum)} {u.unit}
+                      </td>
+                      <td>
+                        <SegmentedControl
+                          size="sm"
+                          ariaLabel={u.name}
+                          value={create ? 'create' : 'ignore'}
+                          onChange={(v) => {
+                            if ((v === 'create') !== create) toggleCreate(u.name);
+                          }}
+                          options={[
+                            { value: 'ignore', label: t.magazynStockIgnore, tone: 'neutral' },
+                            { value: 'create', label: t.magazynStockCreate, tone: 'success' },
+                          ]}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </Modal>
   );
 };
 

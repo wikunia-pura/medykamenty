@@ -1,7 +1,6 @@
 import React from 'react';
 import { useT } from '../i18n';
-import { useEscapeKey } from '../utils/useEscapeKey';
-import ModalHeader from './ModalHeader';
+import Modal from './Modal';
 
 interface Props {
   blockedBy: string[];
@@ -28,7 +27,6 @@ const WarningIcon: React.FC<{ size?: number }> = ({ size = 20 }) => (
 
 const BlockedByDialog: React.FC<Props> = ({ blockedBy, onClose }) => {
   const t = useT();
-  useEscapeKey(onClose);
 
   const groups: Record<string, string[]> = {};
   for (const entry of blockedBy) {
@@ -67,48 +65,39 @@ const BlockedByDialog: React.FC<Props> = ({ blockedBy, onClose }) => {
   const totalCount = kinds.reduce((sum, k) => sum + groups[k].length, 0);
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div
-        className="modal modal-sm blocked-by-modal"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-      >
-        <ModalHeader
-          icon={<WarningIcon size={18} />}
-          title={t.blockedByTitle}
-          subtitle={t.blockedBySubtitle.replace('{n}', String(totalCount))}
-          onClose={onClose}
-          tone="danger"
-        />
-        <div className="modal-body">
-          {kinds.length === 0 ? (
-            <div className="hint">—</div>
-          ) : (
-            kinds.map((kind) => (
-              <div className="blocked-by-group" key={kind}>
-                <div className="blocked-by-group-header">
-                  <span className="blocked-by-group-label">{labelFor(kind)}</span>
-                  <span className="blocked-by-group-count">{groups[kind].length}</span>
-                </div>
-                <ul className="blocked-by-list">
-                  {groups[kind].map((name) => (
-                    <li key={name} className="blocked-by-item">
-                      {name}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))
-          )}
-        </div>
-        <div className="modal-footer">
-          <button className="btn primary" onClick={onClose}>
-            {t.close}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Modal
+      className="modal-sm blocked-by-modal"
+      icon={<WarningIcon size={18} />}
+      title={t.blockedByTitle}
+      subtitle={t.blockedBySubtitle.replace('{n}', String(totalCount))}
+      tone="danger"
+      onClose={onClose}
+      footer={
+        <button className="btn primary" onClick={onClose}>
+          {t.close}
+        </button>
+      }
+    >
+      {kinds.length === 0 ? (
+        <div className="hint">—</div>
+      ) : (
+        kinds.map((kind) => (
+          <div className="blocked-by-group" key={kind}>
+            <div className="blocked-by-group-header">
+              <span className="blocked-by-group-label">{labelFor(kind)}</span>
+              <span className="blocked-by-group-count">{groups[kind].length}</span>
+            </div>
+            <ul className="blocked-by-list">
+              {groups[kind].map((name) => (
+                <li key={name} className="blocked-by-item">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      )}
+    </Modal>
   );
 };
 

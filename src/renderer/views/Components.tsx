@@ -46,7 +46,7 @@ import {
   IconSettings,
 } from '../components/Icons';
 import IconButton from '../components/IconButton';
-import ModalHeader from '../components/ModalHeader';
+import Modal from '../components/Modal';
 import ExportImportButtons from '../components/ExportImportButtons';
 import SegmentedControl from '../components/SegmentedControl';
 import { useEscapeKey } from '../utils/useEscapeKey';
@@ -146,10 +146,8 @@ const Components: React.FC<Props> = ({ kind = 'primary' }) => {
     setEditError(null);
   };
 
-  useEscapeKey(closeEditor, !!editing);
   useEscapeKey(() => setXlsxSummary(null), !!xlsxSummary);
   useEscapeKey(() => setMagazynAnalysis(null), !!magazynAnalysis);
-  useEscapeKey(() => setSettingsOpen(false), settingsOpen);
 
   const COLUMNS: ColumnDef[] = useMemo(
     () => [
@@ -1116,270 +1114,263 @@ const Components: React.FC<Props> = ({ kind = 'primary' }) => {
       </div>
 
       {editing && (
-        <div className="modal-overlay" onClick={closeEditor}>
-          <div
-            className={`modal ${kind === 'secondary' ? 'modal-lg modal-tabbed' : 'modal-md'}${
-              editingReadOnly ? ' modal-readonly' : ''
-            }`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <ModalHeader
-              icon={
-                editingReadOnly ? (
-                  <IconEye size={18} />
-                ) : editing.id ? (
-                  <IconEdit size={18} />
-                ) : (
-                  <IconPlus size={18} />
-                )
-              }
-              tone={editingReadOnly ? 'edit' : editing.id ? 'edit' : 'add'}
-              title={
-                editingReadOnly
-                  ? `${t.preview}: ${editing.name ?? ''}`
-                  : editing.id
-                    ? `${t.edit}: ${editing.name ?? ''}`
-                    : `${t.add} — ${heading.toLowerCase()}`
-              }
-              onClose={closeEditor}
-            />
-            <div className="modal-body">
+        <Modal
+          className={`${kind === 'secondary' ? 'modal-lg modal-tabbed' : 'modal-md'}${
+            editingReadOnly ? ' modal-readonly' : ''
+          }`}
+          icon={
+            editingReadOnly ? (
+              <IconEye size={18} />
+            ) : editing.id ? (
+              <IconEdit size={18} />
+            ) : (
+              <IconPlus size={18} />
+            )
+          }
+          tone={editingReadOnly ? 'edit' : editing.id ? 'edit' : 'add'}
+          title={
+            editingReadOnly
+              ? `${t.preview}: ${editing.name ?? ''}`
+              : editing.id
+                ? `${t.edit}: ${editing.name ?? ''}`
+                : `${t.add} — ${heading.toLowerCase()}`
+          }
+          onClose={closeEditor}
+          footer={
+            editingReadOnly ? (
+              <button className="btn primary-filled" onClick={closeEditor}>
+                {t.close}
+              </button>
+            ) : (
+              <>
+                <button className="btn" onClick={closeEditor}>
+                  {t.cancel}
+                </button>
+                <button
+                  className="btn primary-filled"
+                  onClick={() => void onSave()}
+                  disabled={saving || !editing.name?.trim()}
+                >
+                  {t.save}
+                </button>
+              </>
+            )
+          }
+        >
+          {kind === 'secondary' && (
+            <div className="modal-tabs">
+              <button
+                type="button"
+                className={`modal-tab ${modalTab === 'basics' ? 'active' : ''}`}
+                onClick={() => setModalTab('basics')}
+              >
+                <span>{t.productTabBasics}</span>
+              </button>
+              <button
+                type="button"
+                className={`modal-tab ${modalTab === 'dependencies' ? 'active' : ''}`}
+                onClick={() => setModalTab('dependencies')}
+              >
+                <span>{t.componentDependencies}</span>
+                <span className="modal-tab-count">{editing.dependencies?.length ?? 0}</span>
+              </button>
+              <div className="modal-tabs-spacer" />
+            </div>
+          )}
+          {(kind !== 'secondary' || modalTab === 'basics') && (
+            <>
+              <div className="form-row">
+                <label>{t.name}</label>
+                <input
+                  className="input"
+                  value={editing.name ?? ''}
+                  onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                  disabled={editingReadOnly}
+                />
+              </div>
               {kind === 'secondary' && (
-                <div className="modal-tabs">
-                  <button
-                    type="button"
-                    className={`modal-tab ${modalTab === 'basics' ? 'active' : ''}`}
-                    onClick={() => setModalTab('basics')}
-                  >
-                    <span>{t.productTabBasics}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`modal-tab ${modalTab === 'dependencies' ? 'active' : ''}`}
-                    onClick={() => setModalTab('dependencies')}
-                  >
-                    <span>{t.componentDependencies}</span>
-                    <span className="modal-tab-count">{editing.dependencies?.length ?? 0}</span>
-                  </button>
-                  <div className="modal-tabs-spacer" />
+                <>
+                  <div className="form-row">
+                    <label>{t.packagingKind}</label>
+                    <SegmentedControl
+                      ariaLabel={t.packagingKind}
+                      value={editing.packagingKind ?? 'product'}
+                      onChange={(v) =>
+                        setEditing({ ...editing, packagingKind: v as PackagingKind })
+                      }
+                      disabled={editingReadOnly}
+                      options={[
+                        { value: 'product', label: t.packagingKindProduct },
+                        { value: 'mass', label: t.packagingKindMass },
+                      ]}
+                    />
+                  </div>
+                  <div className="form-row">
+                    <label>{t.packingCapacity}</label>
+                    <NumberInput
+                      className="input"
+                      value={editing.capacity}
+                      onChange={(v) => setEditing({ ...editing, capacity: v })}
+                      disabled={editingReadOnly}
+                    />
+                  </div>
+                  {lacksCapacity(editing) && (
+                    <div className="warn-text" style={{ marginTop: -4, marginBottom: 8, fontSize: 12 }}>
+                      {t.componentNoCapacityWarning}
+                    </div>
+                  )}
+                  <div className="form-row">
+                    <label>{t.packingCapacityUnit}</label>
+                    <select
+                      className="input"
+                      value={editing.capacityUnit ?? 'units'}
+                      onChange={(e) =>
+                        setEditing({
+                          ...editing,
+                          capacityUnit: e.target.value as PackingCapacityUnit,
+                        })
+                      }
+                      disabled={editingReadOnly}
+                    >
+                      <option value="units">{t.unitUnits}</option>
+                      <option value="m">m</option>
+                      <option value="kg">kg</option>
+                      <option value="l">l</option>
+                    </select>
+                  </div>
+                </>
+              )}
+              {kind === 'primary' && (
+                <div className="form-row">
+                  <label>{t.componentTypeLabel}</label>
+                  <SearchableSelect
+                    options={TYPES.map((tt) => ({ value: tt, label: tt }))}
+                    value={editing.type ?? 'other'}
+                    onChange={(val) => setEditing({ ...editing, type: val as ComponentType })}
+                    disabled={editingReadOnly}
+                  />
                 </div>
               )}
-              {(kind !== 'secondary' || modalTab === 'basics') && (
-                <>
-                  <div className="form-row">
-                    <label>{t.name}</label>
-                    <input
-                      className="input"
-                      value={editing.name ?? ''}
-                      onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-                      disabled={editingReadOnly}
-                    />
-                  </div>
-                  {kind === 'secondary' && (
-                    <>
-                      <div className="form-row">
-                        <label>{t.packagingKind}</label>
-                        <SegmentedControl
-                          ariaLabel={t.packagingKind}
-                          value={editing.packagingKind ?? 'product'}
-                          onChange={(v) =>
-                            setEditing({ ...editing, packagingKind: v as PackagingKind })
-                          }
-                          disabled={editingReadOnly}
-                          options={[
-                            { value: 'product', label: t.packagingKindProduct },
-                            { value: 'mass', label: t.packagingKindMass },
-                          ]}
-                        />
-                      </div>
-                      <div className="form-row">
-                        <label>{t.packingCapacity}</label>
-                        <NumberInput
-                          className="input"
-                          value={editing.capacity}
-                          onChange={(v) => setEditing({ ...editing, capacity: v })}
-                          disabled={editingReadOnly}
-                        />
-                      </div>
-                      {lacksCapacity(editing) && (
-                        <div className="warn-text" style={{ marginTop: -4, marginBottom: 8, fontSize: 12 }}>
-                          {t.componentNoCapacityWarning}
-                        </div>
-                      )}
-                      <div className="form-row">
-                        <label>{t.packingCapacityUnit}</label>
-                        <select
-                          className="input"
-                          value={editing.capacityUnit ?? 'units'}
-                          onChange={(e) =>
-                            setEditing({
-                              ...editing,
-                              capacityUnit: e.target.value as PackingCapacityUnit,
-                            })
-                          }
-                          disabled={editingReadOnly}
-                        >
-                          <option value="units">{t.unitUnits}</option>
-                          <option value="m">m</option>
-                          <option value="kg">kg</option>
-                          <option value="l">l</option>
-                        </select>
-                      </div>
-                    </>
-                  )}
-                  {kind === 'primary' && (
-                    <div className="form-row">
-                      <label>{t.componentTypeLabel}</label>
-                      <SearchableSelect
-                        options={TYPES.map((tt) => ({ value: tt, label: tt }))}
-                        value={editing.type ?? 'other'}
-                        onChange={(val) => setEditing({ ...editing, type: val as ComponentType })}
-                        disabled={editingReadOnly}
-                      />
-                    </div>
-                  )}
-                  <div className="form-row">
-                    <label>{t.symbol}</label>
-                    <input
-                      className="input"
-                      value={editing.mpFirmaSymbol ?? ''}
-                      onChange={(e) => setEditing({ ...editing, mpFirmaSymbol: e.target.value })}
-                      disabled={editingReadOnly}
-                    />
-                  </div>
-                  <div className="form-row">
-                    <label>{t.suppliers}</label>
-                    <SupplierMultiPicker
-                      suppliers={suppliers.filter((s) => s.type !== 'raw')}
-                      selectedIds={editing.supplierIds ?? []}
-                      preferredId={editing.preferredSupplierId}
-                      onChange={(ids, pref) =>
-                        setEditing({ ...editing, supplierIds: ids, preferredSupplierId: pref })
-                      }
-                    />
-                  </div>
-                  <div className="form-row">
-                    <label>{t.moq}</label>
-                    <NumberInput
-                      className="input"
-                      value={editing.moq}
-                      onChange={(v) => setEditing({ ...editing, moq: v })}
-                      disabled={editingReadOnly}
-                    />
-                  </div>
-                  <div className="form-row">
-                    <label>{t.leadTime}</label>
-                    <NumberInput
-                      className="input"
-                      value={editing.leadTimeDays}
-                      onChange={(v) => setEditing({ ...editing, leadTimeDays: v })}
-                      disabled={editingReadOnly}
-                    />
-                  </div>
-                  {/* Stock is editable inline on the list, so it is here too. */}
-                  <div className="form-row">
-                    <label>
-                      {t.stock} ({t.unitUnits})
-                    </label>
-                    <NumberInput
-                      className="input"
-                      value={editing.stockQty}
-                      onChange={(v) => setEditing({ ...editing, stockQty: v })}
-                      disabled={editingReadOnly}
-                    />
-                  </div>
-                  <div className="form-row">
-                    <label>{t.price}</label>
-                    <NumberInput
-                      className="input"
-                      step="0.01"
-                      value={editing.lastPurchasePriceNet}
-                      onChange={(v) => setEditing({ ...editing, lastPurchasePriceNet: v })}
-                      disabled={editingReadOnly}
-                    />
-                  </div>
-                  <div className="form-row" style={{ alignItems: 'flex-start' }}>
-                    <label>{t.priceHistory}</label>
-                    <div style={{ flex: 1 }}>
-                      <PriceHistoryList
-                        history={editing.priceHistory}
-                        fallbackCurrency={editing.currency}
-                      />
-                    </div>
-                  </div>
-                  <div className="form-row">
-                    <label>{t.currency}</label>
-                    <input
-                      className="input"
-                      placeholder="PLN"
-                      value={editing.currency ?? ''}
-                      onChange={(e) => setEditing({ ...editing, currency: e.target.value })}
-                      disabled={editingReadOnly}
-                    />
-                  </div>
-                  <div className="form-row">
-                    <label>{t.overage} (%)</label>
-                    <NumberInput
-                      className="input"
-                      step="0.1"
-                      value={editing.overagePct}
-                      placeholder={String(defaultOveragePct)}
-                      onChange={(v) => setEditing({ ...editing, overagePct: v })}
-                      disabled={editingReadOnly}
-                    />
-                  </div>
-                  <div className="hint" style={{ marginTop: -4, marginBottom: 8 }}>
-                    {t.overageInheritHint.replace('{n}', String(defaultOveragePct))}
-                  </div>
-                  <div className="form-row">
-                    <label>{t.notes}</label>
-                    <textarea
-                      value={editing.notes ?? ''}
-                      onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
-                      disabled={editingReadOnly}
-                    />
-                  </div>
-                </>
-              )}
-              {kind === 'secondary' && modalTab === 'dependencies' && (
-                <DependenciesEditor
-                  editing={editing}
-                  allComponents={items}
-                  onChange={(deps) => setEditing({ ...editing, dependencies: deps })}
-                  onOpenComponent={(c) => {
-                    // Stay in modal, just swap the entity being edited.
-                    setEditingReadOnly(true);
-                    setModalTab('basics');
-                    setEditing(c);
-                  }}
-                  readOnly={editingReadOnly}
-                  t={t}
+              <div className="form-row">
+                <label>{t.symbol}</label>
+                <input
+                  className="input"
+                  value={editing.mpFirmaSymbol ?? ''}
+                  onChange={(e) => setEditing({ ...editing, mpFirmaSymbol: e.target.value })}
+                  disabled={editingReadOnly}
                 />
-              )}
-              {editError && <div className="error-text">{editError}</div>}
-            </div>
-            <div className="modal-footer">
-              {editingReadOnly ? (
-                <button className="btn primary-filled" onClick={closeEditor}>
-                  {t.close}
-                </button>
-              ) : (
-                <>
-                  <button className="btn" onClick={closeEditor}>
-                    {t.cancel}
-                  </button>
-                  <button
-                    className="btn primary-filled"
-                    onClick={() => void onSave()}
-                    disabled={saving || !editing.name?.trim()}
-                  >
-                    {t.save}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
+              </div>
+              <div className="form-row">
+                <label>{t.suppliers}</label>
+                <SupplierMultiPicker
+                  suppliers={suppliers.filter((s) => s.type !== 'raw')}
+                  selectedIds={editing.supplierIds ?? []}
+                  preferredId={editing.preferredSupplierId}
+                  onChange={(ids, pref) =>
+                    setEditing({ ...editing, supplierIds: ids, preferredSupplierId: pref })
+                  }
+                />
+              </div>
+              <div className="form-row">
+                <label>{t.moq}</label>
+                <NumberInput
+                  className="input"
+                  value={editing.moq}
+                  onChange={(v) => setEditing({ ...editing, moq: v })}
+                  disabled={editingReadOnly}
+                />
+              </div>
+              <div className="form-row">
+                <label>{t.leadTime}</label>
+                <NumberInput
+                  className="input"
+                  value={editing.leadTimeDays}
+                  onChange={(v) => setEditing({ ...editing, leadTimeDays: v })}
+                  disabled={editingReadOnly}
+                />
+              </div>
+              {/* Stock is editable inline on the list, so it is here too. */}
+              <div className="form-row">
+                <label>
+                  {t.stock} ({t.unitUnits})
+                </label>
+                <NumberInput
+                  className="input"
+                  value={editing.stockQty}
+                  onChange={(v) => setEditing({ ...editing, stockQty: v })}
+                  disabled={editingReadOnly}
+                />
+              </div>
+              <div className="form-row">
+                <label>{t.price}</label>
+                <NumberInput
+                  className="input"
+                  step="0.01"
+                  value={editing.lastPurchasePriceNet}
+                  onChange={(v) => setEditing({ ...editing, lastPurchasePriceNet: v })}
+                  disabled={editingReadOnly}
+                />
+              </div>
+              <div className="form-row" style={{ alignItems: 'flex-start' }}>
+                <label>{t.priceHistory}</label>
+                <div style={{ flex: 1 }}>
+                  <PriceHistoryList
+                    history={editing.priceHistory}
+                    fallbackCurrency={editing.currency}
+                  />
+                </div>
+              </div>
+              <div className="form-row">
+                <label>{t.currency}</label>
+                <input
+                  className="input"
+                  placeholder="PLN"
+                  value={editing.currency ?? ''}
+                  onChange={(e) => setEditing({ ...editing, currency: e.target.value })}
+                  disabled={editingReadOnly}
+                />
+              </div>
+              <div className="form-row">
+                <label>{t.overage} (%)</label>
+                <NumberInput
+                  className="input"
+                  step="0.1"
+                  value={editing.overagePct}
+                  placeholder={String(defaultOveragePct)}
+                  onChange={(v) => setEditing({ ...editing, overagePct: v })}
+                  disabled={editingReadOnly}
+                />
+              </div>
+              <div className="hint" style={{ marginTop: -4, marginBottom: 8 }}>
+                {t.overageInheritHint.replace('{n}', String(defaultOveragePct))}
+              </div>
+              <div className="form-row">
+                <label>{t.notes}</label>
+                <textarea
+                  value={editing.notes ?? ''}
+                  onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
+                  disabled={editingReadOnly}
+                />
+              </div>
+            </>
+          )}
+          {kind === 'secondary' && modalTab === 'dependencies' && (
+            <DependenciesEditor
+              editing={editing}
+              allComponents={items}
+              onChange={(deps) => setEditing({ ...editing, dependencies: deps })}
+              onOpenComponent={(c) => {
+                // Stay in modal, just swap the entity being edited.
+                setEditingReadOnly(true);
+                setModalTab('basics');
+                setEditing(c);
+              }}
+              readOnly={editingReadOnly}
+              t={t}
+            />
+          )}
+          {editError && <div className="error-text">{editError}</div>}
+        </Modal>
       )}
 
       {confirmDelete && (
@@ -1446,74 +1437,70 @@ const Components: React.FC<Props> = ({ kind = 'primary' }) => {
       )}
 
       {settingsOpen && (
-        <div className="modal-overlay" onClick={() => setSettingsOpen(false)}>
-          <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-            <ModalHeader
-              icon={<IconSettings size={18} />}
-              tone="edit"
-              title={t.settings}
-              onClose={() => setSettingsOpen(false)}
+        <Modal
+          className="modal-sm"
+          icon={<IconSettings size={18} />}
+          tone="edit"
+          title={t.settings}
+          onClose={() => setSettingsOpen(false)}
+          footer={
+            <button className="btn primary-filled" onClick={() => setSettingsOpen(false)}>
+              {t.close}
+            </button>
+          }
+        >
+          <div className="form-row">
+            <label>{t.overageDefaultComponent}</label>
+            <NumberInput
+              className="input"
+              step="0.1"
+              value={defaultOveragePct}
+              emptyValue={0}
+              onChange={onChangeDefaultOverage}
             />
-            <div className="modal-body">
-              <div className="form-row">
-                <label>{t.overageDefaultComponent}</label>
-                <NumberInput
-                  className="input"
-                  step="0.1"
-                  value={defaultOveragePct}
-                  emptyValue={0}
-                  onChange={onChangeDefaultOverage}
-                />
-              </div>
-              <div className="hint" style={{ marginTop: -4, marginBottom: 12 }}>
-                {t.overageInheritHint.replace('{n}', String(defaultOveragePct))}
-              </div>
-              <div className="form-row">
-                <label>{t.overageSetForAll}</label>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <NumberInput
-                    className="input"
-                    step="0.1"
-                    value={overageForAll}
-                    placeholder={String(defaultOveragePct)}
-                    onChange={setOverageForAll}
-                  />
-                  <button
-                    type="button"
-                    className="btn"
-                    disabled={overageForAll === undefined}
-                    onClick={() =>
-                      overageForAll !== undefined && setConfirmOverageForAll(overageForAll)
-                    }
-                  >
-                    {t.overageSetForAll}
-                  </button>
-                </div>
-              </div>
-              <div className="hint" style={{ marginTop: -4, marginBottom: 12 }}>
-                {t.overageSetForAllHint}
-              </div>
-              <div className="form-row">
-                <label>{t.overageResetAll}</label>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => setConfirmResetOverageAll(true)}
-                >
-                  {t.overageResetAll}
-                </button>
-              </div>
-              <div className="hint" style={{ marginTop: -4 }}>
-                {t.overageResetAllHint}
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button className="btn primary-filled" onClick={() => setSettingsOpen(false)}>
-                {t.close}
+          </div>
+          <div className="hint" style={{ marginTop: -4, marginBottom: 12 }}>
+            {t.overageInheritHint.replace('{n}', String(defaultOveragePct))}
+          </div>
+          <div className="form-row">
+            <label>{t.overageSetForAll}</label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <NumberInput
+                className="input"
+                step="0.1"
+                value={overageForAll}
+                placeholder={String(defaultOveragePct)}
+                onChange={setOverageForAll}
+              />
+              <button
+                type="button"
+                className="btn"
+                disabled={overageForAll === undefined}
+                onClick={() =>
+                  overageForAll !== undefined && setConfirmOverageForAll(overageForAll)
+                }
+              >
+                {t.overageSetForAll}
               </button>
             </div>
           </div>
-        </div>
+          <div className="hint" style={{ marginTop: -4, marginBottom: 12 }}>
+            {t.overageSetForAllHint}
+          </div>
+          <div className="form-row">
+            <label>{t.overageResetAll}</label>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setConfirmResetOverageAll(true)}
+            >
+              {t.overageResetAll}
+            </button>
+          </div>
+          <div className="hint" style={{ marginTop: -4 }}>
+            {t.overageResetAllHint}
+          </div>
+        </Modal>
       )}
 
       {loaderMessage && <LoadingOverlay message={loaderMessage} />}
@@ -1709,51 +1696,17 @@ const ComponentsImportModeDialog: React.FC<ComponentsModeDialogProps> = ({
   busy,
 }) => {
   const t = useT();
-  useEscapeKey(onCancel, !busy);
   return (
-    <div className="modal-overlay" onClick={busy ? undefined : onCancel}>
-      <div className="modal modal-md" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={<IconImport size={18} />}
-          tone="add"
-          title={t.componentsImportDialogTitle}
-          onClose={onCancel}
-        />
-        <div className="modal-body">
-          <label className="form-row" style={{ alignItems: 'flex-start', cursor: 'pointer' }}>
-            <input
-              type="radio"
-              name="comp-import-mode"
-              checked={mode === 'merge'}
-              onChange={() => onChange('merge')}
-              disabled={busy}
-              style={{ marginTop: 4 }}
-            />
-            <div style={{ marginLeft: 8 }}>
-              <strong>{t.componentsImportModeMerge}</strong>
-              <div className="hint" style={{ marginTop: 4 }}>
-                {t.componentsImportModeMergeDesc}
-              </div>
-            </div>
-          </label>
-          <label className="form-row" style={{ alignItems: 'flex-start', cursor: 'pointer' }}>
-            <input
-              type="radio"
-              name="comp-import-mode"
-              checked={mode === 'overwrite'}
-              onChange={() => onChange('overwrite')}
-              disabled={busy}
-              style={{ marginTop: 4 }}
-            />
-            <div style={{ marginLeft: 8 }}>
-              <strong>{t.componentsImportModeOverwrite}</strong>
-              <div className="hint" style={{ marginTop: 4 }}>
-                {t.componentsImportModeOverwriteDesc}
-              </div>
-            </div>
-          </label>
-        </div>
-        <div className="modal-footer">
+    <Modal
+      className="modal-md"
+      icon={<IconImport size={18} />}
+      tone="add"
+      title={t.componentsImportDialogTitle}
+      onClose={onCancel}
+      closeOnOverlay={!busy}
+      closeOnEscape={!busy}
+      footer={
+        <>
           <button className="btn" onClick={onCancel} disabled={busy}>
             {t.cancel}
           </button>
@@ -1764,9 +1717,42 @@ const ComponentsImportModeDialog: React.FC<ComponentsModeDialogProps> = ({
           >
             {t.componentsImportConfirm}
           </button>
+        </>
+      }
+    >
+      <label className="form-row" style={{ alignItems: 'flex-start', cursor: 'pointer' }}>
+        <input
+          type="radio"
+          name="comp-import-mode"
+          checked={mode === 'merge'}
+          onChange={() => onChange('merge')}
+          disabled={busy}
+          style={{ marginTop: 4 }}
+        />
+        <div style={{ marginLeft: 8 }}>
+          <strong>{t.componentsImportModeMerge}</strong>
+          <div className="hint" style={{ marginTop: 4 }}>
+            {t.componentsImportModeMergeDesc}
+          </div>
         </div>
-      </div>
-    </div>
+      </label>
+      <label className="form-row" style={{ alignItems: 'flex-start', cursor: 'pointer' }}>
+        <input
+          type="radio"
+          name="comp-import-mode"
+          checked={mode === 'overwrite'}
+          onChange={() => onChange('overwrite')}
+          disabled={busy}
+          style={{ marginTop: 4 }}
+        />
+        <div style={{ marginLeft: 8 }}>
+          <strong>{t.componentsImportModeOverwrite}</strong>
+          <div className="hint" style={{ marginTop: 4 }}>
+            {t.componentsImportModeOverwriteDesc}
+          </div>
+        </div>
+      </label>
+    </Modal>
   );
 };
 
@@ -1780,66 +1766,61 @@ const ComponentsXlsxImportSummaryModal: React.FC<ComponentsXlsxSummaryModalProps
   onClose,
 }) => {
   const t = useT();
-  useEscapeKey(onClose);
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal modal-md" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={<IconImport size={18} />}
-          tone="add"
-          title={t.componentsImportSummary}
-          onClose={onClose}
-        />
-        <div className="modal-body">
-          <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
-            <li>
-              {t.componentsImportComponentsCreated}: <strong>{summary.componentsCreated}</strong>
-            </li>
-            <li>
-              {t.componentsImportComponentsUpdated}: <strong>{summary.componentsUpdated}</strong>
-            </li>
-            {summary.componentsSkipped > 0 && (
-              <li>
-                {t.componentsImportComponentsSkipped}: <strong>{summary.componentsSkipped}</strong>
+    <Modal
+      className="modal-md"
+      icon={<IconImport size={18} />}
+      tone="add"
+      title={t.componentsImportSummary}
+      onClose={onClose}
+      footer={
+        <button className="btn primary-filled" onClick={onClose}>
+          <IconClose size={13} /> {t.close}
+        </button>
+      }
+    >
+      <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
+        <li>
+          {t.componentsImportComponentsCreated}: <strong>{summary.componentsCreated}</strong>
+        </li>
+        <li>
+          {t.componentsImportComponentsUpdated}: <strong>{summary.componentsUpdated}</strong>
+        </li>
+        {summary.componentsSkipped > 0 && (
+          <li>
+            {t.componentsImportComponentsSkipped}: <strong>{summary.componentsSkipped}</strong>
+          </li>
+        )}
+        {summary.componentsDeleted > 0 && (
+          <li>
+            {t.componentsImportComponentsDeleted}: <strong>{summary.componentsDeleted}</strong>
+          </li>
+        )}
+        <li>
+          {t.componentsImportSuppliersCreated}: <strong>{summary.suppliersCreated}</strong>
+        </li>
+        <li>
+          {t.componentsImportSuppliersUpdated}: <strong>{summary.suppliersUpdated}</strong>
+        </li>
+      </ul>
+      {summary.warnings.length > 0 && (
+        <div style={{ marginTop: 16 }}>
+          <div style={{ marginBottom: 6 }}>
+            <strong>{t.componentsImportWarnings}</strong> ({summary.warnings.length})
+          </div>
+          <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.5 }}>
+            {summary.warnings.slice(0, 20).map((w, i) => (
+              <li key={i} className="hint">
+                {w}
               </li>
+            ))}
+            {summary.warnings.length > 20 && (
+              <li className="hint">… +{summary.warnings.length - 20}</li>
             )}
-            {summary.componentsDeleted > 0 && (
-              <li>
-                {t.componentsImportComponentsDeleted}: <strong>{summary.componentsDeleted}</strong>
-              </li>
-            )}
-            <li>
-              {t.componentsImportSuppliersCreated}: <strong>{summary.suppliersCreated}</strong>
-            </li>
-            <li>
-              {t.componentsImportSuppliersUpdated}: <strong>{summary.suppliersUpdated}</strong>
-            </li>
           </ul>
-          {summary.warnings.length > 0 && (
-            <div style={{ marginTop: 16 }}>
-              <div style={{ marginBottom: 6 }}>
-                <strong>{t.componentsImportWarnings}</strong> ({summary.warnings.length})
-              </div>
-              <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.5 }}>
-                {summary.warnings.slice(0, 20).map((w, i) => (
-                  <li key={i} className="hint">
-                    {w}
-                  </li>
-                ))}
-                {summary.warnings.length > 20 && (
-                  <li className="hint">… +{summary.warnings.length - 20}</li>
-                )}
-              </ul>
-            </div>
-          )}
         </div>
-        <div className="modal-footer">
-          <button className="btn primary-filled" onClick={onClose}>
-            <IconClose size={13} /> {t.close}
-          </button>
-        </div>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 };
 
@@ -1864,7 +1845,6 @@ const MagazynStockDiffModal: React.FC<MagazynStockDiffModalProps> = ({
   onApply,
 }) => {
   const t = useT();
-  useEscapeKey(onCancel);
   const diffs = useMemo(() => analysis.matches.filter((m) => m.differs), [analysis]);
   const unmatched = analysis.unmatched;
   // Default to taking the Excel value — that's the intent of running an import.
@@ -1891,163 +1871,161 @@ const MagazynStockDiffModal: React.FC<MagazynStockDiffModalProps> = ({
   const fmt = (n?: number) => (n === undefined ? '—' : n.toLocaleString(appLocale()));
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={<IconImport size={18} />}
-          tone="add"
-          title={t.magazynStockDiffTitle}
-          onClose={onCancel}
-        />
-        <div className="modal-body">
-          {diffs.length > 0 && (
-            <>
-              <div className="hint" style={{ marginBottom: 12 }}>
-                {t.magazynStockDiffIntro}
-              </div>
-              {unmatched.length > 0 && (
-                <div className="warn-text" style={{ marginBottom: 12, fontSize: 12 }}>
-                  {t.magazynStockUnmatchedNotice.replace('{n}', String(unmatched.length))}
-                </div>
-              )}
-              <div className="apply-all-row">
-                <span className="apply-all-label">{t.applyToAllLabel}</span>
-                <button type="button" className="btn btn-sm" onClick={() => setAll('keep')}>
-                  {t.magazynStockKeepAll}
-                </button>
-                <button type="button" className="btn btn-sm" onClick={() => setAll('take')}>
-                  {t.magazynStockTakeAll}
-                </button>
-              </div>
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>{t.magazynStockColItem}</th>
-                      <th className="num">{t.magazynStockColCurrent}</th>
-                      <th className="num">{t.magazynStockColExcel}</th>
-                      <th>{t.magazynStockColDecision}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {diffs.map((m) => {
-                      const action = actions.get(m.itemId) ?? 'take';
-                      return (
-                        <tr key={m.itemId}>
-                          <td className="col-wrap">
-                            {m.name}
-                            {m.note && (
-                              <HoverTooltip
-                                align="left"
-                                triggerClassName="stock-note-icon"
-                                trigger={<IconInfo size={12} />}
-                              >
-                                <div className="shortage-tooltip-header">{t.stockNote}</div>
-                                <div className="stock-note-text">{m.note}</div>
-                              </HoverTooltip>
-                            )}
-                          </td>
-                          <td className="num">{fmt(m.currentQty)}</td>
-                          <td className="num">{fmt(m.importedQty)}</td>
-                          <td>
-                            <SegmentedControl
-                              size="sm"
-                              ariaLabel={m.name}
-                              value={action}
-                              onChange={(v) => setOne(m.itemId, v)}
-                              options={[
-                                { value: 'keep', label: t.magazynStockKeep, tone: 'neutral' },
-                                { value: 'take', label: t.magazynStockTake, tone: 'success' },
-                              ]}
-                            />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-
-          {unmatched.length > 0 && (
-            <>
-              <div
-                className="hint"
-                style={{ marginBottom: 12, marginTop: diffs.length > 0 ? 20 : 0 }}
-              >
-                {t.magazynStockUnmatchedIntro.replace('{n}', String(unmatched.length))}
-              </div>
-              <div className="apply-all-row">
-                <span className="apply-all-label">{t.applyToAllLabel}</span>
-                <button type="button" className="btn btn-sm" onClick={() => setCreateAll(false)}>
-                  {t.magazynStockIgnoreAll}
-                </button>
-                <button type="button" className="btn btn-sm" onClick={() => setCreateAll(true)}>
-                  {t.magazynStockCreateAll}
-                </button>
-              </div>
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>{t.magazynStockColItem}</th>
-                      <th className="num">{t.magazynStockColExcel}</th>
-                      <th>{t.magazynStockColDecision}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {unmatched.map((u) => {
-                      const create = createSet.has(u.name);
-                      return (
-                        <tr key={u.name}>
-                          <td className="col-wrap">
-                            {u.name}
-                            {u.note && (
-                              <HoverTooltip
-                                align="left"
-                                triggerClassName="stock-note-icon"
-                                trigger={<IconInfo size={12} />}
-                              >
-                                <div className="shortage-tooltip-header">{t.stockNote}</div>
-                                <div className="stock-note-text">{u.note}</div>
-                              </HoverTooltip>
-                            )}
-                          </td>
-                          <td className="num">{fmt(u.qty)}</td>
-                          <td>
-                            <SegmentedControl
-                              size="sm"
-                              ariaLabel={u.name}
-                              value={create ? 'create' : 'ignore'}
-                              onChange={(v) => {
-                                if ((v === 'create') !== create) toggleCreate(u.name);
-                              }}
-                              options={[
-                                { value: 'ignore', label: t.magazynStockIgnore, tone: 'neutral' },
-                                { value: 'create', label: t.magazynStockCreate, tone: 'success' },
-                              ]}
-                            />
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
-        <div className="modal-footer">
+    <Modal
+      className="modal-lg"
+      icon={<IconImport size={18} />}
+      tone="add"
+      title={t.magazynStockDiffTitle}
+      onClose={onCancel}
+      footer={
+        <>
           <button className="btn" onClick={onCancel}>
             {t.cancel}
           </button>
           <button className="btn primary-filled" onClick={() => onApply(actions, createSet)}>
             {t.magazynStockApply}
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      {diffs.length > 0 && (
+        <>
+          <div className="hint" style={{ marginBottom: 12 }}>
+            {t.magazynStockDiffIntro}
+          </div>
+          {unmatched.length > 0 && (
+            <div className="warn-text" style={{ marginBottom: 12, fontSize: 12 }}>
+              {t.magazynStockUnmatchedNotice.replace('{n}', String(unmatched.length))}
+            </div>
+          )}
+          <div className="apply-all-row">
+            <span className="apply-all-label">{t.applyToAllLabel}</span>
+            <button type="button" className="btn btn-sm" onClick={() => setAll('keep')}>
+              {t.magazynStockKeepAll}
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => setAll('take')}>
+              {t.magazynStockTakeAll}
+            </button>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>{t.magazynStockColItem}</th>
+                  <th className="num">{t.magazynStockColCurrent}</th>
+                  <th className="num">{t.magazynStockColExcel}</th>
+                  <th>{t.magazynStockColDecision}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {diffs.map((m) => {
+                  const action = actions.get(m.itemId) ?? 'take';
+                  return (
+                    <tr key={m.itemId}>
+                      <td className="col-wrap">
+                        {m.name}
+                        {m.note && (
+                          <HoverTooltip
+                            align="left"
+                            triggerClassName="stock-note-icon"
+                            trigger={<IconInfo size={12} />}
+                          >
+                            <div className="shortage-tooltip-header">{t.stockNote}</div>
+                            <div className="stock-note-text">{m.note}</div>
+                          </HoverTooltip>
+                        )}
+                      </td>
+                      <td className="num">{fmt(m.currentQty)}</td>
+                      <td className="num">{fmt(m.importedQty)}</td>
+                      <td>
+                        <SegmentedControl
+                          size="sm"
+                          ariaLabel={m.name}
+                          value={action}
+                          onChange={(v) => setOne(m.itemId, v)}
+                          options={[
+                            { value: 'keep', label: t.magazynStockKeep, tone: 'neutral' },
+                            { value: 'take', label: t.magazynStockTake, tone: 'success' },
+                          ]}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {unmatched.length > 0 && (
+        <>
+          <div
+            className="hint"
+            style={{ marginBottom: 12, marginTop: diffs.length > 0 ? 20 : 0 }}
+          >
+            {t.magazynStockUnmatchedIntro.replace('{n}', String(unmatched.length))}
+          </div>
+          <div className="apply-all-row">
+            <span className="apply-all-label">{t.applyToAllLabel}</span>
+            <button type="button" className="btn btn-sm" onClick={() => setCreateAll(false)}>
+              {t.magazynStockIgnoreAll}
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => setCreateAll(true)}>
+              {t.magazynStockCreateAll}
+            </button>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>{t.magazynStockColItem}</th>
+                  <th className="num">{t.magazynStockColExcel}</th>
+                  <th>{t.magazynStockColDecision}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {unmatched.map((u) => {
+                  const create = createSet.has(u.name);
+                  return (
+                    <tr key={u.name}>
+                      <td className="col-wrap">
+                        {u.name}
+                        {u.note && (
+                          <HoverTooltip
+                            align="left"
+                            triggerClassName="stock-note-icon"
+                            trigger={<IconInfo size={12} />}
+                          >
+                            <div className="shortage-tooltip-header">{t.stockNote}</div>
+                            <div className="stock-note-text">{u.note}</div>
+                          </HoverTooltip>
+                        )}
+                      </td>
+                      <td className="num">{fmt(u.qty)}</td>
+                      <td>
+                        <SegmentedControl
+                          size="sm"
+                          ariaLabel={u.name}
+                          value={create ? 'create' : 'ignore'}
+                          onChange={(v) => {
+                            if ((v === 'create') !== create) toggleCreate(u.name);
+                          }}
+                          options={[
+                            { value: 'ignore', label: t.magazynStockIgnore, tone: 'neutral' },
+                            { value: 'create', label: t.magazynStockCreate, tone: 'success' },
+                          ]}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </Modal>
   );
 };
 

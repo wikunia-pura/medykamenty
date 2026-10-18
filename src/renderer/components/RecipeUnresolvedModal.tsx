@@ -6,8 +6,7 @@ import type {
   RecipeImportUnresolvedItem,
   RecipeResolveAction,
 } from '../../shared/types';
-import { useEscapeKey } from '../utils/useEscapeKey';
-import ModalHeader from './ModalHeader';
+import Modal from './Modal';
 import { IconPlus } from './Icons';
 
 // Resolution UI for raw materials / components a recipe XLSX references but
@@ -72,7 +71,6 @@ const RecipeUnresolvedModal: React.FC<Props> = ({
   onCancel,
 }) => {
   const t = useT();
-  useEscapeKey(onCancel);
 
   const [rawChoices, setRawChoices] = useState<Record<string, RowChoice>>(() => {
     const out: Record<string, RowChoice> = {};
@@ -299,94 +297,15 @@ const RecipeUnresolvedModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div
-        className="modal modal-lg bulk-resolve-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <ModalHeader
-          icon={<IconPlus size={18} />}
-          tone="add"
-          title={t.recipeUnresolvedTitle.replace('{n}', String(total))}
-          subtitle={t.recipeUnresolvedSubtitle}
-          onClose={onCancel}
-        />
-        <div className="modal-body">
-          <div className="bulk-toolbar">
-            <span className="hint">{t.bulkSetAll}</span>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setAllAction('save-alias')}
-            >
-              {t.resolveRowActionSaveAlias}
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setAllAction('add-new')}
-            >
-              {t.resolveRowActionAddNew}
-            </button>
-          </div>
-
-          <div className="table-wrap bulk-resolve-table-wrap">
-            <table className="table bulk-resolve-table">
-              <thead>
-                <tr>
-                  <th className="bulk-col-import">{t.recipeUnresolvedColName}</th>
-                  <th className="bulk-col-target">{t.bulkColMapTo}</th>
-                  <th className="bulk-col-action">{t.bulkColAction}</th>
-                  <th className="bulk-col-skip">&nbsp;</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rawItems.length > 0 && (
-                  <tr className="bulk-section-row">
-                    <td colSpan={4}>
-                      <strong>{t.recipeUnresolvedSectionRaws}</strong> ({rawItems.length})
-                    </td>
-                  </tr>
-                )}
-                {rawItems.map((r) => renderRow('raw', r))}
-                {componentItems.length > 0 && (
-                  <tr className="bulk-section-row">
-                    <td colSpan={4}>
-                      <strong>{t.recipeUnresolvedSectionComponents}</strong> (
-                      {componentItems.length})
-                    </td>
-                  </tr>
-                )}
-                {componentItems.map((c) => renderRow('component', c))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="bulk-summary">
-            {summary.addNew > 0 && (
-              <span className="tag">
-                {t.resolveRowActionAddNew}: <strong>{summary.addNew}</strong>
-              </span>
-            )}
-            {summary.saveAlias > 0 && (
-              <span className="tag success">
-                {t.resolveRowActionSaveAlias}: <strong>{summary.saveAlias}</strong>
-              </span>
-            )}
-            {summary.rename > 0 && (
-              <span className="tag warn">
-                {t.resolveRowActionRename}: <strong>{summary.rename}</strong>
-              </span>
-            )}
-          </div>
-
-          {invalid.length > 0 && (
-            <div className="hint" style={{ color: 'var(--danger, #c62828)' }}>
-              {t.recipeUnresolvedRequiresTarget}
-            </div>
-          )}
-        </div>
-        <div className="modal-footer">
+    <Modal
+      className="modal-lg bulk-resolve-modal"
+      icon={<IconPlus size={18} />}
+      tone="add"
+      title={t.recipeUnresolvedTitle.replace('{n}', String(total))}
+      subtitle={t.recipeUnresolvedSubtitle}
+      onClose={onCancel}
+      footer={
+        <>
           <button type="button" className="btn" onClick={onCancel} disabled={busy}>
             {t.recipeUnresolvedCancelAbort}
           </button>
@@ -398,9 +317,83 @@ const RecipeUnresolvedModal: React.FC<Props> = ({
           >
             {t.recipeUnresolvedApplyAll}
           </button>
-        </div>
+        </>
+      }
+    >
+      <div className="bulk-toolbar">
+        <span className="hint">{t.bulkSetAll}</span>
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={() => setAllAction('save-alias')}
+        >
+          {t.resolveRowActionSaveAlias}
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={() => setAllAction('add-new')}
+        >
+          {t.resolveRowActionAddNew}
+        </button>
       </div>
-    </div>
+
+      <div className="table-wrap bulk-resolve-table-wrap">
+        <table className="table bulk-resolve-table">
+          <thead>
+            <tr>
+              <th className="bulk-col-import">{t.recipeUnresolvedColName}</th>
+              <th className="bulk-col-target">{t.bulkColMapTo}</th>
+              <th className="bulk-col-action">{t.bulkColAction}</th>
+              <th className="bulk-col-skip">&nbsp;</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rawItems.length > 0 && (
+              <tr className="bulk-section-row">
+                <td colSpan={4}>
+                  <strong>{t.recipeUnresolvedSectionRaws}</strong> ({rawItems.length})
+                </td>
+              </tr>
+            )}
+            {rawItems.map((r) => renderRow('raw', r))}
+            {componentItems.length > 0 && (
+              <tr className="bulk-section-row">
+                <td colSpan={4}>
+                  <strong>{t.recipeUnresolvedSectionComponents}</strong> (
+                  {componentItems.length})
+                </td>
+              </tr>
+            )}
+            {componentItems.map((c) => renderRow('component', c))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="bulk-summary">
+        {summary.addNew > 0 && (
+          <span className="tag">
+            {t.resolveRowActionAddNew}: <strong>{summary.addNew}</strong>
+          </span>
+        )}
+        {summary.saveAlias > 0 && (
+          <span className="tag success">
+            {t.resolveRowActionSaveAlias}: <strong>{summary.saveAlias}</strong>
+          </span>
+        )}
+        {summary.rename > 0 && (
+          <span className="tag warn">
+            {t.resolveRowActionRename}: <strong>{summary.rename}</strong>
+          </span>
+        )}
+      </div>
+
+      {invalid.length > 0 && (
+        <div className="hint" style={{ color: 'var(--danger, #c62828)' }}>
+          {t.recipeUnresolvedRequiresTarget}
+        </div>
+      )}
+    </Modal>
   );
 };
 

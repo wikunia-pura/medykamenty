@@ -31,8 +31,7 @@ import {
   IconChevronRight,
 } from '../components/Icons';
 import IconButton from '../components/IconButton';
-import ModalHeader from '../components/ModalHeader';
-import { useEscapeKey } from '../utils/useEscapeKey';
+import Modal from '../components/Modal';
 import UnmatchedRowModal, { type ResolveAction } from '../components/UnmatchedRowModal';
 import BulkUnmatchedModal from '../components/BulkUnmatchedModal';
 import SegmentedControl from '../components/SegmentedControl';
@@ -1295,142 +1294,139 @@ interface EditRowProps {
 
 const EditRowDialog: React.FC<EditRowProps> = ({ row, onChange, onSave, onCancel }) => {
   const t = useT();
-  useEscapeKey(onCancel);
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal modal-md" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={<IconEdit size={18} />}
-          tone="edit"
-          title={t.stockEditRow}
-          subtitle={row.name}
-          onClose={onCancel}
-        />
-        <div className="modal-body">
-          <div className="form-row">
-            <label>{t.name}</label>
-            <input
-              className="input"
-              value={row.name}
-              onChange={(e) => onChange({ ...row, name: e.target.value })}
-            />
-          </div>
-          <div className="form-row">
-            <label>{t.symbol}</label>
-            <input
-              className="input"
-              value={row.mpFirmaSymbol ?? ''}
-              onChange={(e) => onChange({ ...row, mpFirmaSymbol: e.target.value || undefined })}
-            />
-          </div>
-          <div className="form-row">
-            <label>{t.stockManufacturer}</label>
-            <input
-              className="input"
-              value={row.manufacturerSymbol ?? ''}
-              onChange={(e) =>
-                onChange({ ...row, manufacturerSymbol: e.target.value || undefined })
-              }
-            />
-          </div>
-          <div className="form-row">
-            <label>{t.stockWarehouse}</label>
-            <input
-              className="input"
-              value={row.warehouse ?? ''}
-              onChange={(e) => onChange({ ...row, warehouse: e.target.value || undefined })}
-            />
-          </div>
-          <div className="form-row">
-            <label>{t.quantity}</label>
-            <NumberInput
-              className="input"
-              step="0.01"
-              value={row.qty}
-              emptyValue={0}
-              onChange={(v) => onChange({ ...row, qty: v ?? 0 })}
-            />
-          </div>
-          <div className="form-row">
-            <label>{t.stockNetUnit}</label>
-            <NumberInput
-              className="input"
-              step="0.01"
-              value={row.netPrice}
-              onChange={(v) => onChange({ ...row, netPrice: v })}
-            />
-          </div>
-          <div className="form-row">
-            <label>{t.stockVatUnit}</label>
-            <NumberInput
-              className="input"
-              step="0.01"
-              value={row.vatPrice}
-              onChange={(v) => onChange({ ...row, vatPrice: v })}
-            />
-          </div>
-          <div className="form-row">
-            <label>{t.stockGrossUnit}</label>
-            <NumberInput
-              className="input"
-              step="0.01"
-              value={row.grossPrice}
-              onChange={(v) => onChange({ ...row, grossPrice: v })}
-            />
-          </div>
-          <div className="form-row">
-            <label>{t.currency}</label>
-            <input
-              className="input"
-              value={row.currency ?? ''}
-              onChange={(e) => onChange({ ...row, currency: e.target.value || undefined })}
-            />
-          </div>
-          <div className="form-row">
-            <label>{t.stockNetTotal}</label>
-            <NumberInput
-              className="input"
-              step="0.01"
-              value={row.oNet}
-              onChange={(v) => onChange({ ...row, oNet: v })}
-            />
-          </div>
-          <div className="form-row">
-            <label>{t.stockVatTotal}</label>
-            <NumberInput
-              className="input"
-              step="0.01"
-              value={row.oVat}
-              onChange={(v) => onChange({ ...row, oVat: v })}
-            />
-          </div>
-          <div className="form-row">
-            <label>{t.stockGrossTotal}</label>
-            <NumberInput
-              className="input"
-              step="0.01"
-              value={row.oGross}
-              onChange={(v) => onChange({ ...row, oGross: v })}
-            />
-          </div>
-          <div className="form-row">
-            <label>{t.notes}</label>
-            <textarea
-              value={row.notes ?? ''}
-              onChange={(e) => onChange({ ...row, notes: e.target.value || undefined })}
-            />
-          </div>
-        </div>
-        <div className="modal-footer">
+    <Modal
+      className="modal-md"
+      icon={<IconEdit size={18} />}
+      tone="edit"
+      title={t.stockEditRow}
+      subtitle={row.name}
+      onClose={onCancel}
+      footer={
+        <>
           <button className="btn" onClick={onCancel}>
             {t.cancel}
           </button>
           <button className="btn primary-filled" onClick={onSave}>
             {t.save}
           </button>
-        </div>
+        </>
+      }
+    >
+      <div className="form-row">
+        <label>{t.name}</label>
+        <input
+          className="input"
+          value={row.name}
+          onChange={(e) => onChange({ ...row, name: e.target.value })}
+        />
       </div>
-    </div>
+      <div className="form-row">
+        <label>{t.symbol}</label>
+        <input
+          className="input"
+          value={row.mpFirmaSymbol ?? ''}
+          onChange={(e) => onChange({ ...row, mpFirmaSymbol: e.target.value || undefined })}
+        />
+      </div>
+      <div className="form-row">
+        <label>{t.stockManufacturer}</label>
+        <input
+          className="input"
+          value={row.manufacturerSymbol ?? ''}
+          onChange={(e) =>
+            onChange({ ...row, manufacturerSymbol: e.target.value || undefined })
+          }
+        />
+      </div>
+      <div className="form-row">
+        <label>{t.stockWarehouse}</label>
+        <input
+          className="input"
+          value={row.warehouse ?? ''}
+          onChange={(e) => onChange({ ...row, warehouse: e.target.value || undefined })}
+        />
+      </div>
+      <div className="form-row">
+        <label>{t.quantity}</label>
+        <NumberInput
+          className="input"
+          step="0.01"
+          value={row.qty}
+          emptyValue={0}
+          onChange={(v) => onChange({ ...row, qty: v ?? 0 })}
+        />
+      </div>
+      <div className="form-row">
+        <label>{t.stockNetUnit}</label>
+        <NumberInput
+          className="input"
+          step="0.01"
+          value={row.netPrice}
+          onChange={(v) => onChange({ ...row, netPrice: v })}
+        />
+      </div>
+      <div className="form-row">
+        <label>{t.stockVatUnit}</label>
+        <NumberInput
+          className="input"
+          step="0.01"
+          value={row.vatPrice}
+          onChange={(v) => onChange({ ...row, vatPrice: v })}
+        />
+      </div>
+      <div className="form-row">
+        <label>{t.stockGrossUnit}</label>
+        <NumberInput
+          className="input"
+          step="0.01"
+          value={row.grossPrice}
+          onChange={(v) => onChange({ ...row, grossPrice: v })}
+        />
+      </div>
+      <div className="form-row">
+        <label>{t.currency}</label>
+        <input
+          className="input"
+          value={row.currency ?? ''}
+          onChange={(e) => onChange({ ...row, currency: e.target.value || undefined })}
+        />
+      </div>
+      <div className="form-row">
+        <label>{t.stockNetTotal}</label>
+        <NumberInput
+          className="input"
+          step="0.01"
+          value={row.oNet}
+          onChange={(v) => onChange({ ...row, oNet: v })}
+        />
+      </div>
+      <div className="form-row">
+        <label>{t.stockVatTotal}</label>
+        <NumberInput
+          className="input"
+          step="0.01"
+          value={row.oVat}
+          onChange={(v) => onChange({ ...row, oVat: v })}
+        />
+      </div>
+      <div className="form-row">
+        <label>{t.stockGrossTotal}</label>
+        <NumberInput
+          className="input"
+          step="0.01"
+          value={row.oGross}
+          onChange={(v) => onChange({ ...row, oGross: v })}
+        />
+      </div>
+      <div className="form-row">
+        <label>{t.notes}</label>
+        <textarea
+          value={row.notes ?? ''}
+          onChange={(e) => onChange({ ...row, notes: e.target.value || undefined })}
+        />
+      </div>
+    </Modal>
   );
 };
 
@@ -1454,7 +1450,6 @@ const StockConflictModal: React.FC<StockConflictModalProps> = ({
   onCancel,
 }) => {
   const t = useT();
-  useEscapeKey(onCancel);
   const [actions, setActions] = useState<Record<string, 'keep' | 'take'>>(() =>
     Object.fromEntries(conflicts.map((c) => [conflictKey(c), 'keep' as const])),
   );
@@ -1478,80 +1473,78 @@ const StockConflictModal: React.FC<StockConflictModalProps> = ({
     qty === undefined ? '—' : `${qty.toLocaleString(appLocale())}${unit ? ` ${unit}` : ''}`;
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={<IconImport size={18} />}
-          tone="edit"
-          title={t.stockConflictTitle}
-          subtitle={t.stockConflictSubtitle.replace('{n}', String(conflicts.length))}
-          onClose={onCancel}
-        />
-        <div className="modal-body">
-          <div className="apply-all-row">
-            <span className="apply-all-label">{t.applyToAllLabel}</span>
-            <button className="btn btn-sm" onClick={() => setAll('keep')}>
-              {t.stockConflictKeepAll}
-            </button>
-            <button className="btn btn-sm" onClick={() => setAll('take')}>
-              {t.stockConflictTakeAll}
-            </button>
-          </div>
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{t.name}</th>
-                  <th className="num">{t.stockConflictCurrent}</th>
-                  <th className="num">{t.stockConflictImported}</th>
-                  <th className="col-w-md">{t.stockConflictDecision}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {conflicts.map((c) => {
-                  const key = conflictKey(c);
-                  const action = actions[key] ?? 'keep';
-                  return (
-                    <tr key={key}>
-                      <td className="col-wrap">{c.name}</td>
-                      <td className="num">
-                        {fmtQty(c.currentQty, c.unit)}
-                        {c.currentUpdatedAt && (
-                          <div className="hint" style={{ fontSize: 11 }}>
-                            {new Date(c.currentUpdatedAt).toLocaleDateString(appLocale())}
-                          </div>
-                        )}
-                      </td>
-                      <td className="num">{fmtQty(c.importedQty, c.unit)}</td>
-                      <td>
-                        <SegmentedControl
-                          size="sm"
-                          ariaLabel={c.name}
-                          value={action}
-                          onChange={(v) => setActions((p) => ({ ...p, [key]: v }))}
-                          options={[
-                            { value: 'keep', label: t.stockConflictKeep, tone: 'neutral' },
-                            { value: 'take', label: t.stockConflictTake, tone: 'success' },
-                          ]}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div className="modal-footer">
+    <Modal
+      className="modal-lg"
+      icon={<IconImport size={18} />}
+      tone="edit"
+      title={t.stockConflictTitle}
+      subtitle={t.stockConflictSubtitle.replace('{n}', String(conflicts.length))}
+      onClose={onCancel}
+      footer={
+        <>
           <button className="btn" onClick={onCancel}>
             {t.cancel}
           </button>
           <button className="btn primary-filled" onClick={apply}>
             {t.stockConflictApply}
           </button>
-        </div>
+        </>
+      }
+    >
+      <div className="apply-all-row">
+        <span className="apply-all-label">{t.applyToAllLabel}</span>
+        <button className="btn btn-sm" onClick={() => setAll('keep')}>
+          {t.stockConflictKeepAll}
+        </button>
+        <button className="btn btn-sm" onClick={() => setAll('take')}>
+          {t.stockConflictTakeAll}
+        </button>
       </div>
-    </div>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>{t.name}</th>
+              <th className="num">{t.stockConflictCurrent}</th>
+              <th className="num">{t.stockConflictImported}</th>
+              <th className="col-w-md">{t.stockConflictDecision}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {conflicts.map((c) => {
+              const key = conflictKey(c);
+              const action = actions[key] ?? 'keep';
+              return (
+                <tr key={key}>
+                  <td className="col-wrap">{c.name}</td>
+                  <td className="num">
+                    {fmtQty(c.currentQty, c.unit)}
+                    {c.currentUpdatedAt && (
+                      <div className="hint" style={{ fontSize: 11 }}>
+                        {new Date(c.currentUpdatedAt).toLocaleDateString(appLocale())}
+                      </div>
+                    )}
+                  </td>
+                  <td className="num">{fmtQty(c.importedQty, c.unit)}</td>
+                  <td>
+                    <SegmentedControl
+                      size="sm"
+                      ariaLabel={c.name}
+                      value={action}
+                      onChange={(v) => setActions((p) => ({ ...p, [key]: v }))}
+                      options={[
+                        { value: 'keep', label: t.stockConflictKeep, tone: 'neutral' },
+                        { value: 'take', label: t.stockConflictTake, tone: 'success' },
+                      ]}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </Modal>
   );
 };
 

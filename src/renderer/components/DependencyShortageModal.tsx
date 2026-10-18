@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { useT } from '../i18n';
-import ModalHeader from './ModalHeader';
+import Modal from './Modal';
 import SegmentedControl from './SegmentedControl';
 import SearchableSelect from './SearchableSelect';
 import { IconInfo } from './Icons';
-import { useEscapeKey } from '../utils/useEscapeKey';
 import type { PackagingComponent } from '../../shared/types';
 import { isSecondaryComponent } from '../../shared/types';
 import { appLocale } from '../utils/format';
@@ -171,7 +170,6 @@ type RowChoice = DependencyRowChoice;
 // component with another one for this run.
 const DependencyShortageModal: React.FC<Props> = ({ rows, onCancel, onConfirm }) => {
   const t = useT();
-  useEscapeKey(onCancel);
   // Default: every shortage counted normally.
   const [choices, setChoices] = useState<Record<string, RowChoice>>({});
   const [substitutes, setSubstitutes] = useState<Record<string, string>>({});
@@ -204,45 +202,43 @@ const DependencyShortageModal: React.FC<Props> = ({ rows, onCancel, onConfirm })
   };
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={<IconInfo size={18} />}
-          tone="add"
-          title={t.depShortageTitle}
-          onClose={onCancel}
-        />
-        <div className="modal-body">
-          <div className="hint" style={{ marginBottom: 12 }}>
-            {t.depShortageIntro}
-          </div>
-          <div className="apply-all-row">
-            <span className="apply-all-label">{t.applyToAllLabel}</span>
-            <button type="button" className="btn btn-sm" onClick={() => setAll('count')}>
-              {t.depShortageCount}
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => setAll('accept')}>
-              {t.depShortageAccept}
-            </button>
-          </div>
-          <DependencyDecisionTable
-            rows={rows}
-            choiceFor={choiceFor}
-            substituteFor={(id) => substitutes[id] ?? ''}
-            onChoice={setChoice}
-            onSubstitute={(id, val) => setSubstitutes((prev) => ({ ...prev, [id]: val }))}
-          />
-        </div>
-        <div className="modal-footer">
+    <Modal
+      className="modal-lg"
+      icon={<IconInfo size={18} />}
+      tone="add"
+      title={t.depShortageTitle}
+      onClose={onCancel}
+      footer={
+        <>
           <button className="btn" onClick={onCancel}>
             {t.cancel}
           </button>
           <button className="btn primary-filled" onClick={confirm}>
             {t.depShortageContinue}
           </button>
-        </div>
+        </>
+      }
+    >
+      <div className="hint" style={{ marginBottom: 12 }}>
+        {t.depShortageIntro}
       </div>
-    </div>
+      <div className="apply-all-row">
+        <span className="apply-all-label">{t.applyToAllLabel}</span>
+        <button type="button" className="btn btn-sm" onClick={() => setAll('count')}>
+          {t.depShortageCount}
+        </button>
+        <button type="button" className="btn btn-sm" onClick={() => setAll('accept')}>
+          {t.depShortageAccept}
+        </button>
+      </div>
+      <DependencyDecisionTable
+        rows={rows}
+        choiceFor={choiceFor}
+        substituteFor={(id) => substitutes[id] ?? ''}
+        onChoice={setChoice}
+        onSubstitute={(id, val) => setSubstitutes((prev) => ({ ...prev, [id]: val }))}
+      />
+    </Modal>
   );
 };
 

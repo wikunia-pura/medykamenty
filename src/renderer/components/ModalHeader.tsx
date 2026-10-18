@@ -9,9 +9,11 @@ interface Props {
   onClose: () => void;
   /** Color tint for the icon badge. Defaults to "neutral". */
   tone?: 'edit' | 'add' | 'danger' | 'warning' | 'neutral';
+  /** On the title, so the dialog can point aria-labelledby at it. */
+  id?: string;
 }
 
-const ModalHeader: React.FC<Props> = ({ icon, title, subtitle, onClose, tone = 'neutral' }) => {
+const ModalHeader: React.FC<Props> = ({ icon, title, subtitle, onClose, tone = 'neutral', id }) => {
   const t = useT();
   return (
     <div className="modal-header">
@@ -19,7 +21,9 @@ const ModalHeader: React.FC<Props> = ({ icon, title, subtitle, onClose, tone = '
         <span className={`modal-header-icon modal-header-icon-${tone}`} aria-hidden>
           {icon}
         </span>
-        <h2 className="modal-title">{title}</h2>
+        <h2 className="modal-title" id={id}>
+          {title}
+        </h2>
         <button
           type="button"
           className="modal-close"

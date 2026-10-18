@@ -10,14 +10,13 @@ import { useMinimumLoading } from '../utils/useMinimumLoading';
 import SearchInput, { matchesQuery } from '../components/SearchInput';
 import { IconEdit, IconTrash, IconPlus, IconDuplicate } from '../components/Icons';
 import IconButton from '../components/IconButton';
-import ModalHeader from '../components/ModalHeader';
+import Modal from '../components/Modal';
 import ExportImportButtons from '../components/ExportImportButtons';
 import SearchableSelect from '../components/SearchableSelect';
 import ColumnPicker from '../components/ColumnPicker';
 import { useColumnPrefs, type ColumnDef } from '../utils/useColumnPrefs';
 import { useColumnResize } from '../utils/useColumnResize';
 import { sortRows, type SortValue } from '../utils/sortRows';
-import { useEscapeKey } from '../utils/useEscapeKey';
 import {
   exportSuppliersCsv,
   importSuppliersCsv,
@@ -51,8 +50,6 @@ const Suppliers: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
   const [blockedBy, setBlockedBy] = useState<string[] | null>(null);
-
-  useEscapeKey(() => setEditing(null), !!editing);
 
   const COLUMNS: ColumnDef[] = useMemo(
     () => [
@@ -445,102 +442,18 @@ const Suppliers: React.FC = () => {
       </div>
 
       {editing && (
-        <div className="modal-overlay" onClick={() => setEditing(null)}>
-          <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-            <ModalHeader
-              icon={editing.id ? <IconEdit size={18} /> : <IconPlus size={18} />}
-              tone={editing.id ? 'edit' : 'add'}
-              title={
-                editing.id
-                  ? `${t.edit}: ${editing.name ?? ''}`
-                  : `${t.add} — ${t.suppliers.toLowerCase()}`
-              }
-              onClose={() => setEditing(null)}
-            />
-            <div className="modal-body">
-              <div className="form-row">
-                <label>{t.name}</label>
-                <input
-                  className="input"
-                  value={editing.name ?? ''}
-                  onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.supplierType}</label>
-                <SearchableSelect
-                  options={[
-                    { value: 'raw', label: t.supplierTypeRaw },
-                    { value: 'component', label: t.supplierTypeComponent },
-                  ]}
-                  value={editing.type ?? ''}
-                  onChange={(val) =>
-                    setEditing({
-                      ...editing,
-                      type: (val || undefined) as SupplierType | undefined,
-                    })
-                  }
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.email}</label>
-                <input
-                  className="input"
-                  value={editing.email ?? ''}
-                  onChange={(e) => setEditing({ ...editing, email: e.target.value })}
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.phone}</label>
-                <input
-                  className="input"
-                  value={editing.phone ?? ''}
-                  onChange={(e) => setEditing({ ...editing, phone: e.target.value })}
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.contactPerson}</label>
-                <input
-                  className="input"
-                  value={editing.contactPerson ?? ''}
-                  onChange={(e) => setEditing({ ...editing, contactPerson: e.target.value })}
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.paymentTerms}</label>
-                <input
-                  className="input"
-                  value={editing.paymentTerms ?? ''}
-                  onChange={(e) => setEditing({ ...editing, paymentTerms: e.target.value })}
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.preferredEmailLanguage}</label>
-                <SearchableSelect
-                  options={[
-                    { value: '', label: '—' },
-                    { value: 'pl', label: 'PL' },
-                    { value: 'en', label: 'EN' },
-                  ]}
-                  value={editing.preferredEmailLanguage ?? ''}
-                  onChange={(val) =>
-                    setEditing({
-                      ...editing,
-                      preferredEmailLanguage: (val || undefined) as Lang | undefined,
-                    })
-                  }
-                />
-              </div>
-              <div className="form-row">
-                <label>{t.notes}</label>
-                <textarea
-                  value={editing.notes ?? ''}
-                  onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
-                />
-              </div>
-              {editError && <div className="error-text">{editError}</div>}
-            </div>
-            <div className="modal-footer">
+        <Modal
+          className="modal-sm"
+          icon={editing.id ? <IconEdit size={18} /> : <IconPlus size={18} />}
+          tone={editing.id ? 'edit' : 'add'}
+          title={
+            editing.id
+              ? `${t.edit}: ${editing.name ?? ''}`
+              : `${t.add} — ${t.suppliers.toLowerCase()}`
+          }
+          onClose={() => setEditing(null)}
+          footer={
+            <>
               <button className="btn" onClick={() => setEditing(null)}>
                 {t.cancel}
               </button>
@@ -551,9 +464,91 @@ const Suppliers: React.FC = () => {
               >
                 {t.save}
               </button>
-            </div>
+            </>
+          }
+        >
+          <div className="form-row">
+            <label>{t.name}</label>
+            <input
+              className="input"
+              value={editing.name ?? ''}
+              onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+            />
           </div>
-        </div>
+          <div className="form-row">
+            <label>{t.supplierType}</label>
+            <SearchableSelect
+              options={[
+                { value: 'raw', label: t.supplierTypeRaw },
+                { value: 'component', label: t.supplierTypeComponent },
+              ]}
+              value={editing.type ?? ''}
+              onChange={(val) =>
+                setEditing({
+                  ...editing,
+                  type: (val || undefined) as SupplierType | undefined,
+                })
+              }
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.email}</label>
+            <input
+              className="input"
+              value={editing.email ?? ''}
+              onChange={(e) => setEditing({ ...editing, email: e.target.value })}
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.phone}</label>
+            <input
+              className="input"
+              value={editing.phone ?? ''}
+              onChange={(e) => setEditing({ ...editing, phone: e.target.value })}
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.contactPerson}</label>
+            <input
+              className="input"
+              value={editing.contactPerson ?? ''}
+              onChange={(e) => setEditing({ ...editing, contactPerson: e.target.value })}
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.paymentTerms}</label>
+            <input
+              className="input"
+              value={editing.paymentTerms ?? ''}
+              onChange={(e) => setEditing({ ...editing, paymentTerms: e.target.value })}
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.preferredEmailLanguage}</label>
+            <SearchableSelect
+              options={[
+                { value: '', label: '—' },
+                { value: 'pl', label: 'PL' },
+                { value: 'en', label: 'EN' },
+              ]}
+              value={editing.preferredEmailLanguage ?? ''}
+              onChange={(val) =>
+                setEditing({
+                  ...editing,
+                  preferredEmailLanguage: (val || undefined) as Lang | undefined,
+                })
+              }
+            />
+          </div>
+          <div className="form-row">
+            <label>{t.notes}</label>
+            <textarea
+              value={editing.notes ?? ''}
+              onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
+            />
+          </div>
+          {editError && <div className="error-text">{editError}</div>}
+        </Modal>
       )}
 
       {confirmDelete && (

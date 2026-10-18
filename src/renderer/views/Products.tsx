@@ -30,10 +30,9 @@ import {
 } from '../components/Icons';
 import IconButton from '../components/IconButton';
 import HoverTooltip from '../components/HoverTooltip';
-import ModalHeader from '../components/ModalHeader';
+import Modal from '../components/Modal';
 import ProductEditorModal from '../components/ProductEditorModal';
 import RecipeUnresolvedModal from '../components/RecipeUnresolvedModal';
-import { useEscapeKey } from '../utils/useEscapeKey';
 import {
   exportProductsJson,
   importProductsJson,
@@ -860,57 +859,17 @@ const RecipeImportModeDialog: React.FC<ModeDialogProps> = ({
   busy,
 }) => {
   const t = useT();
-  useEscapeKey(onCancel, !busy);
   return (
-    <div className="modal-overlay" onClick={busy ? undefined : onCancel}>
-      <div className="modal modal-md" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={<IconImport size={18} />}
-          tone="add"
-          title={t.recipesImportDialogTitle}
-          onClose={onCancel}
-        />
-        <div className="modal-body">
-          <label
-            className="form-row"
-            style={{ alignItems: 'flex-start', cursor: 'pointer' }}
-          >
-            <input
-              type="radio"
-              name="recipe-import-mode"
-              checked={mode === 'merge'}
-              onChange={() => onChange('merge')}
-              disabled={busy}
-              style={{ marginTop: 4 }}
-            />
-            <div style={{ marginLeft: 8 }}>
-              <strong>{t.recipesImportModeMerge}</strong>
-              <div className="hint" style={{ marginTop: 4 }}>
-                {t.recipesImportModeMergeDesc}
-              </div>
-            </div>
-          </label>
-          <label
-            className="form-row"
-            style={{ alignItems: 'flex-start', cursor: 'pointer' }}
-          >
-            <input
-              type="radio"
-              name="recipe-import-mode"
-              checked={mode === 'overwrite'}
-              onChange={() => onChange('overwrite')}
-              disabled={busy}
-              style={{ marginTop: 4 }}
-            />
-            <div style={{ marginLeft: 8 }}>
-              <strong>{t.recipesImportModeOverwrite}</strong>
-              <div className="hint" style={{ marginTop: 4 }}>
-                {t.recipesImportModeOverwriteDesc}
-              </div>
-            </div>
-          </label>
-        </div>
-        <div className="modal-footer">
+    <Modal
+      className="modal-md"
+      icon={<IconImport size={18} />}
+      tone="add"
+      title={t.recipesImportDialogTitle}
+      onClose={onCancel}
+      closeOnOverlay={!busy}
+      closeOnEscape={!busy}
+      footer={
+        <>
           <button className="btn" onClick={onCancel} disabled={busy}>
             {t.cancel}
           </button>
@@ -921,9 +880,48 @@ const RecipeImportModeDialog: React.FC<ModeDialogProps> = ({
           >
             {t.recipesImportConfirm}
           </button>
+        </>
+      }
+    >
+      <label
+        className="form-row"
+        style={{ alignItems: 'flex-start', cursor: 'pointer' }}
+      >
+        <input
+          type="radio"
+          name="recipe-import-mode"
+          checked={mode === 'merge'}
+          onChange={() => onChange('merge')}
+          disabled={busy}
+          style={{ marginTop: 4 }}
+        />
+        <div style={{ marginLeft: 8 }}>
+          <strong>{t.recipesImportModeMerge}</strong>
+          <div className="hint" style={{ marginTop: 4 }}>
+            {t.recipesImportModeMergeDesc}
+          </div>
         </div>
-      </div>
-    </div>
+      </label>
+      <label
+        className="form-row"
+        style={{ alignItems: 'flex-start', cursor: 'pointer' }}
+      >
+        <input
+          type="radio"
+          name="recipe-import-mode"
+          checked={mode === 'overwrite'}
+          onChange={() => onChange('overwrite')}
+          disabled={busy}
+          style={{ marginTop: 4 }}
+        />
+        <div style={{ marginLeft: 8 }}>
+          <strong>{t.recipesImportModeOverwrite}</strong>
+          <div className="hint" style={{ marginTop: 4 }}>
+            {t.recipesImportModeOverwriteDesc}
+          </div>
+        </div>
+      </label>
+    </Modal>
   );
 };
 
@@ -941,38 +939,35 @@ const RecipeImportWarningsModal: React.FC<WarningsModalProps> = ({
   onContinue,
 }) => {
   const t = useT();
-  useEscapeKey(onCancel);
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal modal-md" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={<IconImport size={18} />}
-          tone="edit"
-          title={t.recipesImportWarnings}
-          onClose={onCancel}
-        />
-        <div className="modal-body">
-          <div className="hint" style={{ marginBottom: 12 }}>
-            {t.recipeImportWarningsIntro}
-          </div>
-          <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.5 }}>
-            {warnings.map((w, i) => (
-              <li key={i} className="hint">
-                {w}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="modal-footer">
+    <Modal
+      className="modal-md"
+      icon={<IconImport size={18} />}
+      tone="edit"
+      title={t.recipesImportWarnings}
+      onClose={onCancel}
+      footer={
+        <>
           <button className="btn" onClick={onCancel}>
             {t.cancel}
           </button>
           <button className="btn primary-filled" onClick={onContinue}>
             {t.recipeImportContinue}
           </button>
-        </div>
+        </>
+      }
+    >
+      <div className="hint" style={{ marginBottom: 12 }}>
+        {t.recipeImportWarningsIntro}
       </div>
-    </div>
+      <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.5 }}>
+        {warnings.map((w, i) => (
+          <li key={i} className="hint">
+            {w}
+          </li>
+        ))}
+      </ul>
+    </Modal>
   );
 };
 
@@ -985,95 +980,90 @@ interface SummaryModalProps {
 
 const RecipeImportSummaryModal: React.FC<SummaryModalProps> = ({ summary, onClose }) => {
   const t = useT();
-  useEscapeKey(onClose);
   const productsWithWarnings = summary.perProduct.filter(
     (p) => p.warnings.length > 0 || p.schemeCapacityReviewNeeded.length > 0,
   );
   const showQtyNote = summary.perProduct.some((p) => p.schemeCapacityReviewNeeded.length > 0);
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
-        <ModalHeader
-          icon={<IconImport size={18} />}
-          tone="edit"
-          title={`${t.recipesImportSummaryTitle} — ${summary.fileName}`}
-          onClose={onClose}
-        />
-        <div className="modal-body">
-          <div className="form-row" style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
-            <Stat label={t.recipesImportProductsCreated} value={summary.productsCreated} />
-            <Stat label={t.recipesImportProductsUpdated} value={summary.productsUpdated} />
-            {summary.productsSkipped > 0 && (
-              <Stat label={t.recipesImportProductsSkipped} value={summary.productsSkipped} />
-            )}
-            <Stat label={t.recipesImportRawCreated} value={summary.rawMaterialsCreated} />
-            <Stat label={t.recipesImportComponentsCreated} value={summary.componentsCreated} />
-          </div>
-
-          {showQtyNote && (
-            <div className="error-text" style={{ marginTop: 12, marginBottom: 12 }}>
-              {t.recipesImportQtyReviewNote}
-            </div>
-          )}
-
-          {summary.globalWarnings.length > 0 && (
-            <>
-              <h4 style={{ marginTop: 16, marginBottom: 8 }}>{t.recipesImportWarnings}</h4>
-              <ul style={{ paddingLeft: 18 }}>
-                {summary.globalWarnings.map((w, i) => (
-                  <li key={i} className="hint">{w}</li>
-                ))}
-              </ul>
-            </>
-          )}
-
-          {productsWithWarnings.length > 0 && (
-            <>
-              <h4 style={{ marginTop: 16, marginBottom: 8 }}>{t.recipesImportPerProductTitle}</h4>
-              <div className="table-wrap" style={{ maxHeight: 400, overflow: 'auto' }}>
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>{t.name}</th>
-                      <th className="num">{t.ingredients}</th>
-                      <th className="num">{t.packaging}</th>
-                      <th className="num">{t.packingScheme}</th>
-                      <th>{t.recipesImportWarnings}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {productsWithWarnings.map((p, i) => (
-                      <tr key={`${p.productName}-${i}`}>
-                        <td>{p.productName}</td>
-                        <td className="num">{p.ingredientCount}</td>
-                        <td className="num">{p.packagingCount}</td>
-                        <td className="num">{p.schemeTierCount}</td>
-                        <td>
-                          {p.schemeCapacityReviewNeeded.length > 0 && (
-                            <div className="hint" style={{ marginBottom: 4 }}>
-                              {t.recipesImportCapacityReview}:{' '}
-                              {p.schemeCapacityReviewNeeded.join(', ')}
-                            </div>
-                          )}
-                          {p.warnings.map((w, j) => (
-                            <div key={j} className="hint">{w}</div>
-                          ))}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
-        <div className="modal-footer">
-          <button className="btn primary-filled" onClick={onClose}>
-            {t.close}
-          </button>
-        </div>
+    <Modal
+      className="modal-lg"
+      icon={<IconImport size={18} />}
+      tone="edit"
+      title={`${t.recipesImportSummaryTitle} — ${summary.fileName}`}
+      onClose={onClose}
+      footer={
+        <button className="btn primary-filled" onClick={onClose}>
+          {t.close}
+        </button>
+      }
+    >
+      <div className="form-row" style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+        <Stat label={t.recipesImportProductsCreated} value={summary.productsCreated} />
+        <Stat label={t.recipesImportProductsUpdated} value={summary.productsUpdated} />
+        {summary.productsSkipped > 0 && (
+          <Stat label={t.recipesImportProductsSkipped} value={summary.productsSkipped} />
+        )}
+        <Stat label={t.recipesImportRawCreated} value={summary.rawMaterialsCreated} />
+        <Stat label={t.recipesImportComponentsCreated} value={summary.componentsCreated} />
       </div>
-    </div>
+
+      {showQtyNote && (
+        <div className="error-text" style={{ marginTop: 12, marginBottom: 12 }}>
+          {t.recipesImportQtyReviewNote}
+        </div>
+      )}
+
+      {summary.globalWarnings.length > 0 && (
+        <>
+          <h4 style={{ marginTop: 16, marginBottom: 8 }}>{t.recipesImportWarnings}</h4>
+          <ul style={{ paddingLeft: 18 }}>
+            {summary.globalWarnings.map((w, i) => (
+              <li key={i} className="hint">{w}</li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {productsWithWarnings.length > 0 && (
+        <>
+          <h4 style={{ marginTop: 16, marginBottom: 8 }}>{t.recipesImportPerProductTitle}</h4>
+          <div className="table-wrap" style={{ maxHeight: 400, overflow: 'auto' }}>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>{t.name}</th>
+                  <th className="num">{t.ingredients}</th>
+                  <th className="num">{t.packaging}</th>
+                  <th className="num">{t.packingScheme}</th>
+                  <th>{t.recipesImportWarnings}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {productsWithWarnings.map((p, i) => (
+                  <tr key={`${p.productName}-${i}`}>
+                    <td>{p.productName}</td>
+                    <td className="num">{p.ingredientCount}</td>
+                    <td className="num">{p.packagingCount}</td>
+                    <td className="num">{p.schemeTierCount}</td>
+                    <td>
+                      {p.schemeCapacityReviewNeeded.length > 0 && (
+                        <div className="hint" style={{ marginBottom: 4 }}>
+                          {t.recipesImportCapacityReview}:{' '}
+                          {p.schemeCapacityReviewNeeded.join(', ')}
+                        </div>
+                      )}
+                      {p.warnings.map((w, j) => (
+                        <div key={j} className="hint">{w}</div>
+                      ))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </Modal>
   );
 };
 

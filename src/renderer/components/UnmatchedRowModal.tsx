@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useT } from '../i18n';
 import type { StockRow, MatchSuggestion } from '../../shared/types';
-import { useEscapeKey } from '../utils/useEscapeKey';
-import ModalHeader from './ModalHeader';
+import Modal from './Modal';
 import { IconPlus } from './Icons';
 import ConfirmDialog from './ConfirmDialog';
 
@@ -39,7 +38,6 @@ const UnmatchedRowModal: React.FC<Props> = ({
   const t = useT();
   // Rename asks first; while that dialog is open, Escape closes only it.
   const [confirmRename, setConfirmRename] = useState(false);
-  useEscapeKey(onCancel, !confirmRename);
   const [suggestions, setSuggestions] = useState<MatchSuggestion[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -76,139 +74,16 @@ const UnmatchedRowModal: React.FC<Props> = ({
 
   return (
     <>
-      <div className="modal-overlay" onClick={onCancel}>
-        <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
-          <ModalHeader
-            icon={<IconPlus size={18} />}
-            tone="add"
-            title={t.resolveRowTitle}
-            subtitle={
-              kind === 'raw' ? t.resolveRowSubtitleRaw : t.resolveRowSubtitleComponent
-            }
-            onClose={onCancel}
-          />
-          <div className="modal-body">
-            {position && (
-              <div className="resolve-progress">
-                {t.resolveRowProgress
-                  .replace('{n}', String(position.index))
-                  .replace('{total}', String(position.total))}
-              </div>
-            )}
-
-            <div className="resolve-import-banner">
-              <span className="resolve-banner-label">{t.resolveRowFromImport}</span>
-              <div className="resolve-banner-value">
-                <span className="resolve-banner-name">{row.name}</span>
-                {row.mpFirmaSymbol && (
-                  <span className="resolve-banner-symbol">{row.mpFirmaSymbol}</span>
-                )}
-              </div>
-            </div>
-
-            <div className="resolve-section-label">{t.resolveRowSuggestions}</div>
-            <div className="resolve-suggestions">
-              {suggestions === null && <div className="hint">…</div>}
-              {suggestions !== null && suggestions.length === 0 && (
-                <div className="resolve-no-suggestions">{t.resolveRowNoSuggestions}</div>
-              )}
-              {suggestions?.map((s) => {
-                const isActive = s.id === selectedId;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setSelectedId(s.id)}
-                    className={`resolve-suggestion ${isActive ? 'is-selected' : ''}`}
-                  >
-                    <span className="resolve-suggestion-radio" aria-hidden>
-                      {isActive ? '●' : '○'}
-                    </span>
-                    <span className="resolve-suggestion-name">{s.name}</span>
-                    <span
-                      className={`resolve-suggestion-score ${
-                        s.confidence >= 0.85 ? 'high' : s.confidence >= 0.7 ? 'mid' : 'low'
-                      }`}
-                    >
-                      {Math.round(s.confidence * 100)}%
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="resolve-divider" aria-hidden />
-            <div className="resolve-section-heading">{t.resolveRowPickAction}</div>
-            <div className="resolve-actions">
-              {selected && (
-                <>
-                  <button
-                    type="button"
-                    className="resolve-action resolve-action-primary"
-                    disabled={busy}
-                    onClick={() => onResolve({ type: 'use-once', targetId: selected.id })}
-                  >
-                    <div className="resolve-action-title">{t.resolveRowActionUseOnce}</div>
-                    <div className="resolve-action-arrow">
-                      {row.name} → <strong>{selected.name}</strong>
-                    </div>
-                    <div className="resolve-action-hint">{t.resolveRowActionUseOnceHint}</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="resolve-action resolve-action-success"
-                    disabled={busy}
-                    onClick={() => onResolve({ type: 'save-alias', targetId: selected.id })}
-                  >
-                    <div className="resolve-action-title">{t.resolveRowActionSaveAlias}</div>
-                    <div className="resolve-action-arrow">
-                      alias <strong>{row.name}</strong> = <strong>{selected.name}</strong>
-                    </div>
-                    <div className="resolve-action-hint">
-                      {interpolate(t.resolveRowActionSaveAliasHint)}
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="resolve-action resolve-action-warn"
-                    disabled={busy}
-                    onClick={handleRename}
-                  >
-                    <div className="resolve-action-title">{t.resolveRowActionRename}</div>
-                    <div className="resolve-action-arrow">
-                      <strong>{selected.name}</strong> → <strong>{row.name}</strong>
-                    </div>
-                    <div className="resolve-action-hint">
-                      {interpolate(t.resolveRowActionRenameHint)}
-                    </div>
-                  </button>
-                </>
-              )}
-
-              <button
-                type="button"
-                className="resolve-action resolve-action-neutral"
-                disabled={busy}
-                onClick={() => onResolve({ type: 'add-new' })}
-              >
-                <div className="resolve-action-title">
-                  <IconPlus size={13} /> {t.resolveRowActionAddNew}
-                </div>
-                <div className="resolve-action-arrow">
-                  {kind === 'raw' ? t.rawMaterials : t.components}: <strong>{row.name}</strong>
-                </div>
-                <div className="resolve-action-hint">{t.resolveRowActionAddNewHint}</div>
-              </button>
-            </div>
-            {error && (
-              <div className="error-text" style={{ marginTop: 12 }}>
-                {error}
-              </div>
-            )}
-          </div>
-          <div className="modal-footer">
+      <Modal
+        className="modal-lg"
+        icon={<IconPlus size={18} />}
+        tone="add"
+        title={t.resolveRowTitle}
+        subtitle={kind === 'raw' ? t.resolveRowSubtitleRaw : t.resolveRowSubtitleComponent}
+        onClose={onCancel}
+        closeOnEscape={!confirmRename}
+        footer={
+          <>
             <button type="button" className="btn" onClick={onCancel}>
               {t.cancel}
             </button>
@@ -217,9 +92,129 @@ const UnmatchedRowModal: React.FC<Props> = ({
                 {t.resolveRowSkip}
               </button>
             )}
+          </>
+        }
+      >
+        {position && (
+          <div className="resolve-progress">
+            {t.resolveRowProgress
+              .replace('{n}', String(position.index))
+              .replace('{total}', String(position.total))}
+          </div>
+        )}
+
+        <div className="resolve-import-banner">
+          <span className="resolve-banner-label">{t.resolveRowFromImport}</span>
+          <div className="resolve-banner-value">
+            <span className="resolve-banner-name">{row.name}</span>
+            {row.mpFirmaSymbol && (
+              <span className="resolve-banner-symbol">{row.mpFirmaSymbol}</span>
+            )}
           </div>
         </div>
-      </div>
+
+        <div className="resolve-section-label">{t.resolveRowSuggestions}</div>
+        <div className="resolve-suggestions">
+          {suggestions === null && <div className="hint">…</div>}
+          {suggestions !== null && suggestions.length === 0 && (
+            <div className="resolve-no-suggestions">{t.resolveRowNoSuggestions}</div>
+          )}
+          {suggestions?.map((s) => {
+            const isActive = s.id === selectedId;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSelectedId(s.id)}
+                className={`resolve-suggestion ${isActive ? 'is-selected' : ''}`}
+              >
+                <span className="resolve-suggestion-radio" aria-hidden>
+                  {isActive ? '●' : '○'}
+                </span>
+                <span className="resolve-suggestion-name">{s.name}</span>
+                <span
+                  className={`resolve-suggestion-score ${
+                    s.confidence >= 0.85 ? 'high' : s.confidence >= 0.7 ? 'mid' : 'low'
+                  }`}
+                >
+                  {Math.round(s.confidence * 100)}%
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="resolve-divider" aria-hidden />
+        <div className="resolve-section-heading">{t.resolveRowPickAction}</div>
+        <div className="resolve-actions">
+          {selected && (
+            <>
+              <button
+                type="button"
+                className="resolve-action resolve-action-primary"
+                disabled={busy}
+                onClick={() => onResolve({ type: 'use-once', targetId: selected.id })}
+              >
+                <div className="resolve-action-title">{t.resolveRowActionUseOnce}</div>
+                <div className="resolve-action-arrow">
+                  {row.name} → <strong>{selected.name}</strong>
+                </div>
+                <div className="resolve-action-hint">{t.resolveRowActionUseOnceHint}</div>
+              </button>
+
+              <button
+                type="button"
+                className="resolve-action resolve-action-success"
+                disabled={busy}
+                onClick={() => onResolve({ type: 'save-alias', targetId: selected.id })}
+              >
+                <div className="resolve-action-title">{t.resolveRowActionSaveAlias}</div>
+                <div className="resolve-action-arrow">
+                  alias <strong>{row.name}</strong> = <strong>{selected.name}</strong>
+                </div>
+                <div className="resolve-action-hint">
+                  {interpolate(t.resolveRowActionSaveAliasHint)}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className="resolve-action resolve-action-warn"
+                disabled={busy}
+                onClick={handleRename}
+              >
+                <div className="resolve-action-title">{t.resolveRowActionRename}</div>
+                <div className="resolve-action-arrow">
+                  <strong>{selected.name}</strong> → <strong>{row.name}</strong>
+                </div>
+                <div className="resolve-action-hint">
+                  {interpolate(t.resolveRowActionRenameHint)}
+                </div>
+              </button>
+            </>
+          )}
+
+          <button
+            type="button"
+            className="resolve-action resolve-action-neutral"
+            disabled={busy}
+            onClick={() => onResolve({ type: 'add-new' })}
+          >
+            <div className="resolve-action-title">
+              <IconPlus size={13} /> {t.resolveRowActionAddNew}
+            </div>
+            <div className="resolve-action-arrow">
+              {kind === 'raw' ? t.rawMaterials : t.components}: <strong>{row.name}</strong>
+            </div>
+            <div className="resolve-action-hint">{t.resolveRowActionAddNewHint}</div>
+          </button>
+        </div>
+        {error && (
+          <div className="error-text" style={{ marginTop: 12 }}>
+            {error}
+          </div>
+        )}
+      </Modal>
       {/* Outside the overlay, so a click on its backdrop doesn't bubble up
           and close this modal too. */}
       {confirmRename && selected && (

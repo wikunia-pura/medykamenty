@@ -18,8 +18,7 @@ import {
 import Toggle from '../components/Toggle';
 import IconButton from '../components/IconButton';
 import BadgeSelect from '../components/BadgeSelect';
-import ModalHeader from '../components/ModalHeader';
-import { useEscapeKey } from '../utils/useEscapeKey';
+import Modal from '../components/Modal';
 import SkeletonRows from '../components/SkeletonRows';
 import { useMinimumLoading } from '../utils/useMinimumLoading';
 
@@ -54,7 +53,6 @@ const Orders: React.FC<Props> = ({ onOpenOrder, onNavigateForTask }) => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editingNote, setEditingNote] =
     useState<{ orderId: string; task: TaskInstance } | null>(null);
-  useEscapeKey(() => setSettingsOpen(false), settingsOpen);
 
   const reload = async () => {
     try {
@@ -399,41 +397,34 @@ const Orders: React.FC<Props> = ({ onOpenOrder, onNavigateForTask }) => {
       )}
 
       {settingsOpen && (
-        <div className="modal-overlay" onClick={() => setSettingsOpen(false)}>
-          <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-            <ModalHeader
-              icon={<IconSettings size={18} />}
-              tone="edit"
-              title={t.settings}
-              onClose={() => setSettingsOpen(false)}
-            />
-            <div className="modal-body">
-              <label className="settings-toggle-row">
-                <span>
-                  {t.showArchived}
-                  {archivedCount > 0 && (
-                    <span className="hint" style={{ marginLeft: 6 }}>
-                      ({archivedCount})
-                    </span>
-                  )}
+        <Modal
+          className="modal-sm"
+          icon={<IconSettings size={18} />}
+          tone="edit"
+          title={t.settings}
+          onClose={() => setSettingsOpen(false)}
+          footer={
+            <button className="btn primary-filled" onClick={() => setSettingsOpen(false)}>
+              {t.close}
+            </button>
+          }
+        >
+          <label className="settings-toggle-row">
+            <span>
+              {t.showArchived}
+              {archivedCount > 0 && (
+                <span className="hint" style={{ marginLeft: 6 }}>
+                  ({archivedCount})
                 </span>
-                <Toggle
-                  checked={showArchived}
-                  onChange={setShowArchived}
-                  ariaLabel={t.showArchived}
-                />
-              </label>
-            </div>
-            <div className="modal-footer">
-              <button
-                className="btn primary-filled"
-                onClick={() => setSettingsOpen(false)}
-              >
-                {t.close}
-              </button>
-            </div>
-          </div>
-        </div>
+              )}
+            </span>
+            <Toggle
+              checked={showArchived}
+              onChange={setShowArchived}
+              ariaLabel={t.showArchived}
+            />
+          </label>
+        </Modal>
       )}
 
       {busy && <LoadingOverlay message={t.loaderProcessing} />}

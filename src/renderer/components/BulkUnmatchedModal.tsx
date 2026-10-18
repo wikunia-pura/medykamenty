@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import type { StockRow, MatchSuggestion } from '../../shared/types';
-import { useEscapeKey } from '../utils/useEscapeKey';
-import ModalHeader from './ModalHeader';
+import Modal from './Modal';
 import { IconPlus, IconTrash } from './Icons';
 import type { ResolveAction } from './UnmatchedRowModal';
 import IconButton from './IconButton';
@@ -44,7 +43,6 @@ const BulkUnmatchedModal: React.FC<Props> = ({
   onCancel,
 }) => {
   const t = useT();
-  useEscapeKey(onCancel);
 
   // `choices` is keyed by rowKey. Each row gets a single decision the user
   // can tweak before pressing "Apply all".
@@ -204,179 +202,15 @@ const BulkUnmatchedModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div
-        className="modal modal-lg bulk-resolve-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <ModalHeader
-          icon={<IconPlus size={18} />}
-          tone="add"
-          title={t.bulkResolveTitle.replace('{n}', String(rows.length))}
-          subtitle={
-            kind === 'raw' ? t.resolveRowSubtitleRaw : t.resolveRowSubtitleComponent
-          }
-          onClose={onCancel}
-        />
-        <div className="modal-body">
-          {errors && errors.length > 0 && (
-            <div className="alert alert-error" style={{ cursor: 'default' }}>
-              <strong>{t.bulkApplyFailedRows.replace('{n}', String(errors.length))}</strong>
-              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
-                {errors.map((e) => (
-                  <li key={e.rowKey}>
-                    {e.name}: {e.message}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <div className="bulk-toolbar">
-            <span className="hint">{t.bulkSetAll}</span>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setAllAction('save-alias')}
-            >
-              {t.resolveRowActionSaveAlias}
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setAllAction('use-once')}
-            >
-              {t.resolveRowActionUseOnce}
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setAllAction('add-new')}
-            >
-              {t.resolveRowActionAddNew}
-            </button>
-          </div>
-
-          <div className="table-wrap bulk-resolve-table-wrap">
-            <table className="table bulk-resolve-table">
-              <thead>
-                <tr>
-                  <th className="bulk-col-import">{t.resolveRowFromImport}</th>
-                  <th className="bulk-col-target">{t.bulkColMapTo}</th>
-                  <th className="bulk-col-action">{t.bulkColAction}</th>
-                  <th className="bulk-col-skip">&nbsp;</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => {
-                  const c = choices[row.rowKey];
-                  const isSkipped = skipped.has(row.rowKey);
-                  const sug = c?.suggestions ?? null;
-                  return (
-                    <tr
-                      key={row.rowKey}
-                      className={`bulk-row ${isSkipped ? 'is-skipped' : ''}`}
-                    >
-                      <td className="bulk-col-import">
-                        <div className="bulk-import-name">{row.name}</div>
-                        {row.mpFirmaSymbol && (
-                          <div className="bulk-import-sym">{row.mpFirmaSymbol}</div>
-                        )}
-                      </td>
-                      <td className="bulk-col-target">
-                        {sug === null ? (
-                          <span className="hint">…</span>
-                        ) : sug.length === 0 ? (
-                          <span className="hint">—</span>
-                        ) : (
-                          <select
-                            className="input"
-                            value={c?.targetId ?? ''}
-                            disabled={isSkipped}
-                            onChange={(e) => {
-                              const v = e.target.value;
-                              if (v) setRowTarget(row.rowKey, v);
-                            }}
-                          >
-                            {!c?.targetId && (
-                              <option value="">{t.bulkPickTarget}</option>
-                            )}
-                            {sug.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.name} — {Math.round(s.confidence * 100)}%
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </td>
-                      <td className="bulk-col-action">
-                        <select
-                          className="input"
-                          value={c?.action ?? 'add-new'}
-                          disabled={isSkipped}
-                          onChange={(e) =>
-                            setRowAction(row.rowKey, e.target.value as ActionType)
-                          }
-                        >
-                          <option value="add-new">{t[ACTION_LABELS['add-new']]}</option>
-                          {c?.targetId && (
-                            <>
-                              <option value="use-once">
-                                {t[ACTION_LABELS['use-once']]}
-                              </option>
-                              <option value="save-alias">
-                                {t[ACTION_LABELS['save-alias']]}
-                              </option>
-                              <option value="rename-existing">
-                                {t[ACTION_LABELS['rename-existing']]}
-                              </option>
-                            </>
-                          )}
-                        </select>
-                      </td>
-                      <td className="bulk-col-skip">
-                        <IconButton
-                          className={`btn-sm ${isSkipped ? 'soft-warn' : 'soft-danger'}`}
-                          icon={<IconTrash size={12} />}
-                          label={isSkipped ? t.bulkUnskip : t.bulkSkipRow}
-                          onClick={() => toggleSkip(row.rowKey)}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="bulk-summary">
-            {summary.addNew > 0 && (
-              <span className="tag">
-                {t.resolveRowActionAddNew}: <strong>{summary.addNew}</strong>
-              </span>
-            )}
-            {summary.saveAlias > 0 && (
-              <span className="tag success">
-                {t.resolveRowActionSaveAlias}: <strong>{summary.saveAlias}</strong>
-              </span>
-            )}
-            {summary.useOnce > 0 && (
-              <span className="tag">
-                {t.resolveRowActionUseOnce}: <strong>{summary.useOnce}</strong>
-              </span>
-            )}
-            {summary.rename > 0 && (
-              <span className="tag warn">
-                {t.resolveRowActionRename}: <strong>{summary.rename}</strong>
-              </span>
-            )}
-            {summary.skipped > 0 && (
-              <span className="tag danger">
-                {t.bulkSkipped}: <strong>{summary.skipped}</strong>
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="modal-footer">
+    <Modal
+      className="modal-lg bulk-resolve-modal"
+      icon={<IconPlus size={18} />}
+      tone="add"
+      title={t.bulkResolveTitle.replace('{n}', String(rows.length))}
+      subtitle={kind === 'raw' ? t.resolveRowSubtitleRaw : t.resolveRowSubtitleComponent}
+      onClose={onCancel}
+      footer={
+        <>
           <button type="button" className="btn" onClick={onCancel}>
             {t.cancel}
           </button>
@@ -388,9 +222,166 @@ const BulkUnmatchedModal: React.FC<Props> = ({
           >
             {t.bulkApplyAll.replace('{n}', String(applyCount))}
           </button>
+        </>
+      }
+    >
+      {errors && errors.length > 0 && (
+        <div className="alert alert-error" style={{ cursor: 'default' }}>
+          <strong>{t.bulkApplyFailedRows.replace('{n}', String(errors.length))}</strong>
+          <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+            {errors.map((e) => (
+              <li key={e.rowKey}>
+                {e.name}: {e.message}
+              </li>
+            ))}
+          </ul>
         </div>
+      )}
+      <div className="bulk-toolbar">
+        <span className="hint">{t.bulkSetAll}</span>
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={() => setAllAction('save-alias')}
+        >
+          {t.resolveRowActionSaveAlias}
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={() => setAllAction('use-once')}
+        >
+          {t.resolveRowActionUseOnce}
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={() => setAllAction('add-new')}
+        >
+          {t.resolveRowActionAddNew}
+        </button>
       </div>
-    </div>
+
+      <div className="table-wrap bulk-resolve-table-wrap">
+        <table className="table bulk-resolve-table">
+          <thead>
+            <tr>
+              <th className="bulk-col-import">{t.resolveRowFromImport}</th>
+              <th className="bulk-col-target">{t.bulkColMapTo}</th>
+              <th className="bulk-col-action">{t.bulkColAction}</th>
+              <th className="bulk-col-skip">&nbsp;</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const c = choices[row.rowKey];
+              const isSkipped = skipped.has(row.rowKey);
+              const sug = c?.suggestions ?? null;
+              return (
+                <tr
+                  key={row.rowKey}
+                  className={`bulk-row ${isSkipped ? 'is-skipped' : ''}`}
+                >
+                  <td className="bulk-col-import">
+                    <div className="bulk-import-name">{row.name}</div>
+                    {row.mpFirmaSymbol && (
+                      <div className="bulk-import-sym">{row.mpFirmaSymbol}</div>
+                    )}
+                  </td>
+                  <td className="bulk-col-target">
+                    {sug === null ? (
+                      <span className="hint">…</span>
+                    ) : sug.length === 0 ? (
+                      <span className="hint">—</span>
+                    ) : (
+                      <select
+                        className="input"
+                        value={c?.targetId ?? ''}
+                        disabled={isSkipped}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          if (v) setRowTarget(row.rowKey, v);
+                        }}
+                      >
+                        {!c?.targetId && (
+                          <option value="">{t.bulkPickTarget}</option>
+                        )}
+                        {sug.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name} — {Math.round(s.confidence * 100)}%
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </td>
+                  <td className="bulk-col-action">
+                    <select
+                      className="input"
+                      value={c?.action ?? 'add-new'}
+                      disabled={isSkipped}
+                      onChange={(e) =>
+                        setRowAction(row.rowKey, e.target.value as ActionType)
+                      }
+                    >
+                      <option value="add-new">{t[ACTION_LABELS['add-new']]}</option>
+                      {c?.targetId && (
+                        <>
+                          <option value="use-once">
+                            {t[ACTION_LABELS['use-once']]}
+                          </option>
+                          <option value="save-alias">
+                            {t[ACTION_LABELS['save-alias']]}
+                          </option>
+                          <option value="rename-existing">
+                            {t[ACTION_LABELS['rename-existing']]}
+                          </option>
+                        </>
+                      )}
+                    </select>
+                  </td>
+                  <td className="bulk-col-skip">
+                    <IconButton
+                      className={`btn-sm ${isSkipped ? 'soft-warn' : 'soft-danger'}`}
+                      icon={<IconTrash size={12} />}
+                      label={isSkipped ? t.bulkUnskip : t.bulkSkipRow}
+                      onClick={() => toggleSkip(row.rowKey)}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="bulk-summary">
+        {summary.addNew > 0 && (
+          <span className="tag">
+            {t.resolveRowActionAddNew}: <strong>{summary.addNew}</strong>
+          </span>
+        )}
+        {summary.saveAlias > 0 && (
+          <span className="tag success">
+            {t.resolveRowActionSaveAlias}: <strong>{summary.saveAlias}</strong>
+          </span>
+        )}
+        {summary.useOnce > 0 && (
+          <span className="tag">
+            {t.resolveRowActionUseOnce}: <strong>{summary.useOnce}</strong>
+          </span>
+        )}
+        {summary.rename > 0 && (
+          <span className="tag warn">
+            {t.resolveRowActionRename}: <strong>{summary.rename}</strong>
+          </span>
+        )}
+        {summary.skipped > 0 && (
+          <span className="tag danger">
+            {t.bulkSkipped}: <strong>{summary.skipped}</strong>
+          </span>
+        )}
+      </div>
+    </Modal>
   );
 };
 
