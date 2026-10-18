@@ -27,6 +27,9 @@ import {
 } from '../src/main/services/xlsxComponentsImporter';
 
 const td = (file: string) => path.join(__dirname, '..', 'test_data', file);
+// test_data/ holds real business files and is gitignored, so CI has none:
+// tests that read them run locally only; the generated-workbook ones run everywhere.
+const fileIt = fs.existsSync(td('Magazyn.xlsx')) ? it : it.skip;
 
 interface Created {
   suppliers: Record<string, unknown>[];
@@ -58,7 +61,7 @@ function fakeDb(
 }
 
 describe('parseStockXlsx (MP Firma stock export)', () => {
-  it('parses "Magazyn surowce do produkcji.xlsx"', async () => {
+  fileIt('parses "Magazyn surowce do produkcji.xlsx"', async () => {
     const snap = await parseStockXlsx(td('Magazyn surowce do produkcji.xlsx'), 'raw');
     expect(snap.rows).toHaveLength(72);
     expect(snap.sourceFile).toBe('Magazyn surowce do produkcji.xlsx');
@@ -82,7 +85,7 @@ describe('parseStockXlsx (MP Firma stock export)', () => {
     }
   });
 
-  it('parses "Magazyn komponenty do produkcji.xlsx"', async () => {
+  fileIt('parses "Magazyn komponenty do produkcji.xlsx"', async () => {
     const snap = await parseStockXlsx(td('Magazyn komponenty do produkcji.xlsx'), 'component');
     expect(snap.rows).toHaveLength(121);
     const kartonik = snap.rows[1];
@@ -95,7 +98,7 @@ describe('parseStockXlsx (MP Firma stock export)', () => {
     }
   });
 
-  it('rejects the warehouse workbook (no Symbol / Ilość header)', async () => {
+  fileIt('rejects the warehouse workbook (no Symbol / Ilość header)', async () => {
     await expect(parseStockXlsx(td('Magazyn.xlsx'), 'raw')).rejects.toThrow(
       /Could not detect header row/,
     );
@@ -108,7 +111,7 @@ describe('analyzeMagazynStock (warehouse workbook, component tabs)', () => {
     { id: 'beczka120', name: 'Beczka 120 l (wys. 85 cm x szer. 50 cm)', type: 'barrel' },
   ];
 
-  it('reads column C of "Stan komponentów" and matches only primary components', async () => {
+  fileIt('reads column C of "Stan komponentów" and matches only primary components', async () => {
     const res = await analyzeMagazynStock(td('Magazyn.xlsx'), fakeDb({ components: catalog }).db);
     expect(res.sourceFile).toBe('Magazyn.xlsx – Stan komponentów');
     expect(res.matches).toEqual([
@@ -136,7 +139,7 @@ describe('analyzeMagazynStock (warehouse workbook, component tabs)', () => {
     }
   });
 
-  it('reads the "Opakowania zbiorcze" tab of Magazyn-5.xlsx in the secondary run', async () => {
+  fileIt('reads the "Opakowania zbiorcze" tab of Magazyn-5.xlsx in the secondary run', async () => {
     const res = await analyzeMagazynStock(
       td('Magazyn-5.xlsx'),
       fakeDb({ components: catalog }).db,
@@ -149,7 +152,7 @@ describe('analyzeMagazynStock (warehouse workbook, component tabs)', () => {
     expect(res.unmatched).toHaveLength(15);
   });
 
-  it('keeps the notes column and skips formula cells in column B', async () => {
+  fileIt('keeps the notes column and skips formula cells in column B', async () => {
     const res = await analyzeMagazynStock(td('Magazyn-5.xlsx'), fakeDb().db, 'primary');
     expect(res.unmatched).toHaveLength(77);
     expect(res.unmatched).toContainEqual({
@@ -165,7 +168,7 @@ describe('analyzeMagazynStock (warehouse workbook, component tabs)', () => {
     });
   });
 
-  it('refuses a secondary run on a workbook without the "Opakowania zbiorcze" tab', async () => {
+  fileIt('refuses a secondary run on a workbook without the "Opakowania zbiorcze" tab', async () => {
     await expect(analyzeMagazynStock(td('Magazyn.xlsx'), fakeDb().db, 'secondary')).rejects.toThrow(
       /Opakowania zbiorcze/,
     );
@@ -173,7 +176,7 @@ describe('analyzeMagazynStock (warehouse workbook, component tabs)', () => {
 });
 
 describe('analyzeRawStock (warehouse workbook, "Stan surowców")', () => {
-  it('groups batches per material, checks Σ batches against column D, flags manual stock', async () => {
+  fileIt('groups batches per material, checks Σ batches against column D, flags manual stock', async () => {
     const raw: Partial<RawMaterial>[] = [
       { id: 'apg', name: 'APG 1200LG', unit: 'kg', stockQty: 82.8, stockSource: 'import' },
       { id: 'apiscalp', name: 'Apiscalp', unit: 'kg', stockQty: 10, stockSource: 'manual' },
@@ -210,7 +213,7 @@ describe('analyzeRawStock (warehouse workbook, "Stan surowców")', () => {
     }
   });
 
-  it('reports an impossible DD.MM.YYYY date from the real file instead of dropping it', async () => {
+  fileIt('reports an impossible DD.MM.YYYY date from the real file instead of dropping it', async () => {
     const res = await analyzeRawStock(td('Magazyn-5.xlsx'), fakeDb().db);
     const warnings = res.warnings ?? [];
     expect(warnings).toContainEqual(
@@ -225,13 +228,13 @@ describe('analyzeRawStock (warehouse workbook, "Stan surowców")', () => {
     expect(solagum.batches).toEqual([{ qty: 13.2 }]);
   });
 
-  it('refuses a file without a "Stan surowców" sheet', async () => {
+  fileIt('refuses a file without a "Stan surowców" sheet', async () => {
     await expect(
       analyzeRawStock(td('Magazyn surowce do produkcji.xlsx'), fakeDb().db),
     ).rejects.toThrow(/Stan surowców/);
   });
 
-  it('stops at the blank row before the "Masy na saszetki" sub-table and reports it', async () => {
+  fileIt('stops at the blank row before the "Masy na saszetki" sub-table and reports it', async () => {
     const res = await analyzeRawStock(td('Magazyn.xlsx'), fakeDb().db);
     const names = res.unmatched.map((u) => u.name);
     for (const bulk of ['Masy na saszetki', 'SERUM LIPIDOWE R', 'KREM R', 'SZAMPON T']) {
@@ -308,7 +311,7 @@ describe('analyzeRawStock (warehouse workbook, "Stan surowców")', () => {
 });
 
 describe('parseRecipesXlsxWithWarnings ("Plik z recepturami.xlsx")', () => {
-  it('splits the sheet into 18 product blocks with no warnings', async () => {
+  fileIt('splits the sheet into 18 product blocks with no warnings', async () => {
     const parsed = await parseRecipesXlsxWithWarnings(td('Plik z recepturami.xlsx'));
     expect(parsed.blocks).toHaveLength(18);
     expect(parsed.warnings).toEqual([]);
@@ -327,7 +330,7 @@ describe('parseRecipesXlsxWithWarnings ("Plik z recepturami.xlsx")', () => {
     }
   });
 
-  it('reads the first block field by field', async () => {
+  fileIt('reads the first block field by field', async () => {
     const [first] = (await parseRecipesXlsxWithWarnings(td('Plik z recepturami.xlsx'))).blocks;
     expect(first.name).toBe(
       'CUTIS R–REGENERACJA krem kojący do skóry nadwrażliwej – twarz i powieki 75 ml',
@@ -362,7 +365,7 @@ describe('parseRecipesXlsxWithWarnings ("Plik z recepturami.xlsx")', () => {
     ]);
   });
 
-  it('finds no product in a non-recipe file and reports the skipped rows', async () => {
+  fileIt('finds no product in a non-recipe file and reports the skipped rows', async () => {
     const parsed = await parseRecipesXlsxWithWarnings(td('Plik z surowcami.xlsx'));
     expect(parsed.blocks).toEqual([]);
     expect(parsed.warnings).toEqual([
@@ -372,7 +375,7 @@ describe('parseRecipesXlsxWithWarnings ("Plik z recepturami.xlsx")', () => {
 });
 
 describe('importRawMaterialsXlsx ("Plik z surowcami.xlsx", empty catalog)', () => {
-  it('creates every material and supplier, with Polish-format package sizes handled', async () => {
+  fileIt('creates every material and supplier, with Polish-format package sizes handled', async () => {
     const { db, created } = fakeDb();
     const summary = await importRawMaterialsXlsx(td('Plik z surowcami.xlsx'), 'merge', db);
     expect(summary).toMatchObject({
@@ -413,7 +416,7 @@ describe('importRawMaterialsXlsx ("Plik z surowcami.xlsx", empty catalog)', () =
     }
   });
 
-  it('rejects a file without "Nazwa surowca" + "Dostawca" headers', async () => {
+  fileIt('rejects a file without "Nazwa surowca" + "Dostawca" headers', async () => {
     await expect(
       importRawMaterialsXlsx(td('Plik z komponentami[2].xlsx'), 'merge', fakeDb().db),
     ).rejects.toThrow(/Nie rozpoznano nagłówków/);
@@ -421,7 +424,7 @@ describe('importRawMaterialsXlsx ("Plik z surowcami.xlsx", empty catalog)', () =
 });
 
 describe('importComponentsXlsx ("Plik z komponentami[2].xlsx", empty catalog)', () => {
-  it('creates every component with type, MOQ and lead time parsed from free text', async () => {
+  fileIt('creates every component with type, MOQ and lead time parsed from free text', async () => {
     const { db, created } = fakeDb();
     const summary = await importComponentsXlsx(td('Plik z komponentami[2].xlsx'), 'merge', db);
     expect(summary).toMatchObject({
@@ -467,7 +470,7 @@ describe('importComponentsXlsx ("Plik z komponentami[2].xlsx", empty catalog)', 
     }
   });
 
-  it('refuses stock files that only share the name column with a catalog', async () => {
+  fileIt('refuses stock files that only share the name column with a catalog', async () => {
     for (const file of ['Magazyn.xlsx', 'Magazyn komponenty do produkcji.xlsx']) {
       const { db, created } = fakeDb();
       await expect(importComponentsXlsx(td(file), 'overwrite', db)).rejects.toThrow(/Dostawca/);
