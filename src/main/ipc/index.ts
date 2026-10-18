@@ -1,4 +1,4 @@
-import { ipcMain, dialog, shell, app, net, BrowserWindow } from 'electron';
+import { ipcMain, shell, app, net, BrowserWindow } from 'electron';
 import fs from 'fs';
 import path from 'path';
 import { autoUpdater } from 'electron-updater';
@@ -33,6 +33,7 @@ import type {
   RawMaterial,
 } from '../../shared/types';
 import { getBackupsDir, getBackupStatus, validateBackup } from '../backupService';
+import { openDialog, saveDialog } from '../dialogs';
 import { parseStockXlsx } from '../services/xlsxStockImporter';
 import { importRawMaterialsXlsx } from '../services/xlsxRawMaterialsImporter';
 import { importComponentsXlsx, inferComponentType } from '../services/xlsxComponentsImporter';
@@ -215,7 +216,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
 
   ipcMain.handle(IPC.RAW_XLSX_IMPORT, async (_e, mode: RawMaterialsImportMode) => {
     const win = getMainWindow();
-    const result = await dialog.showOpenDialog(win!, {
+    const result = await openDialog(win!, {
       title: 'Wybierz plik z surowcami (xlsx)',
       filters: [{ name: 'Excel', extensions: ['xlsx'] }],
       properties: ['openFile'],
@@ -237,7 +238,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
   // commit writes the batches. Only matched materials are touched.
   ipcMain.handle(IPC.RAW_MAGAZYN_STOCK_ANALYZE, async () => {
     const win = getMainWindow();
-    const result = await dialog.showOpenDialog(win!, {
+    const result = await openDialog(win!, {
       title: 'Wybierz plik magazynu (xlsx) — zakładka „Stan surowców”',
       filters: [{ name: 'Excel', extensions: ['xlsx'] }],
       properties: ['openFile'],
@@ -348,7 +349,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
 
   ipcMain.handle(IPC.COMP_XLSX_IMPORT, async (_e, mode: RawMaterialsImportMode) => {
     const win = getMainWindow();
-    const result = await dialog.showOpenDialog(win!, {
+    const result = await openDialog(win!, {
       title: 'Wybierz plik z komponentami (xlsx)',
       filters: [{ name: 'Excel', extensions: ['xlsx'] }],
       properties: ['openFile'],
@@ -373,7 +374,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
   ipcMain.handle(IPC.COMP_MAGAZYN_STOCK_ANALYZE, async (_e, section: ComponentSection) => {
     const win = getMainWindow();
     const sheetLabel = section === 'secondary' ? 'Opakowania zbiorcze' : 'Stan komponentów';
-    const result = await dialog.showOpenDialog(win!, {
+    const result = await openDialog(win!, {
       title: `Wybierz plik magazynu (xlsx) — zakładka „${sheetLabel}”`,
       filters: [{ name: 'Excel', extensions: ['xlsx'] }],
       properties: ['openFile'],
@@ -481,7 +482,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
   // call carries the user's decisions and performs the actual import.
   ipcMain.handle(IPC.PRODUCTS_RECIPES_XLSX_ANALYZE, async (_e, mode: RecipeImportMode) => {
     const win = getMainWindow();
-    const result = await dialog.showOpenDialog(win!, {
+    const result = await openDialog(win!, {
       title: 'Wybierz plik z recepturami (xlsx)',
       filters: [{ name: 'Excel', extensions: ['xlsx'] }],
       properties: ['openFile'],
@@ -515,7 +516,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
 
   ipcMain.handle(IPC.PRODUCTS_RECIPES_XLSX_EXPORT, async () => {
     const win = getMainWindow();
-    const result = await dialog.showSaveDialog(win!, {
+    const result = await saveDialog(win!, {
       title: 'Eksportuj receptury (xlsx)',
       defaultPath: `Plik z recepturami ${localDateIso()}.xlsx`,
       filters: [{ name: 'Excel', extensions: ['xlsx'] }],
@@ -533,12 +534,12 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
   // ---- Stock ----
   ipcMain.handle(IPC.STOCK_SELECT_FILES, async () => {
     const win = getMainWindow();
-    const rawResult = await dialog.showOpenDialog(win!, {
+    const rawResult = await openDialog(win!, {
       title: 'Wybierz eksport surowców (xlsx)',
       filters: [{ name: 'Excel', extensions: ['xlsx'] }],
       properties: ['openFile'],
     });
-    const compResult = await dialog.showOpenDialog(win!, {
+    const compResult = await openDialog(win!, {
       title: 'Wybierz eksport komponentów (xlsx)',
       filters: [{ name: 'Excel', extensions: ['xlsx'] }],
       properties: ['openFile'],
@@ -601,7 +602,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
   // are filled in by Phase B (STOCK_LOAD_BSX_PRICES), which the renderer
   // kicks off right after this resolves.
   ipcMain.handle(IPC.STOCK_IMPORT_BSX, async (): Promise<ImportSummary> => {
-    const cfg = resolveBsxConfig(db);
+    const cfg = await resolveBsxConfig(db);
     const session = await bsxAuthenticate(cfg.cloudKey, cfg.username, cfg.password);
     const [rawRows, compRows] = await Promise.all([
       fetchStockForWarehouse(session.sessionToken, cfg.rawIdstock),
@@ -654,7 +655,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
 
   ipcMain.handle(IPC.BSX_TEST_CONNECTION, async () => {
     try {
-      const cfg = resolveBsxConfig(db);
+      const cfg = await resolveBsxConfig(db);
       await bsxAuthenticate(cfg.cloudKey, cfg.username, cfg.password);
       return { ok: true as const };
     } catch (err) {
@@ -664,11 +665,11 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
     }
   });
 
-  ipcMain.handle(IPC.BSX_SET_PASSWORD, (_e, password: string) => {
+  ipcMain.handle(IPC.BSX_SET_PASSWORD, async (_e, password: string) => {
     if (typeof password !== 'string' || password.length === 0) {
       throw new Error('Password must be a non-empty string');
     }
-    bsxSetPassword(password);
+    await bsxSetPassword(password);
     return { ok: true };
   });
 
@@ -690,7 +691,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
       snapshotIds: { raw?: string; component?: string },
     ): Promise<{ ok: true; raw: number; component: number } | { ok: false; error: string }> => {
       try {
-        const cfg = resolveBsxConfig(db);
+        const cfg = await resolveBsxConfig(db);
         const session = await bsxAuthenticate(cfg.cloudKey, cfg.username, cfg.password);
         // One scan of the PZ headers for both warehouses (it used to run once
         // per warehouse, each paging through every PZ in the system).
@@ -778,7 +779,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
 
   ipcMain.handle(IPC.BSX_LIST_WAREHOUSES, async () => {
     try {
-      const cfg = resolveBsxConfig(db);
+      const cfg = await resolveBsxConfig(db);
       const session = await bsxAuthenticate(cfg.cloudKey, cfg.username, cfg.password);
       const warehouses = await bsxFetchWarehouses(session.sessionToken);
       return { ok: true as const, warehouses };
@@ -1178,7 +1179,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
   // ---- Backup ----
   ipcMain.handle(IPC.BACKUP_EXPORT, async () => {
     const win = getMainWindow();
-    const result = await dialog.showSaveDialog(win!, {
+    const result = await saveDialog(win!, {
       title: 'Eksport danych',
       defaultPath: `cutis-backup-${localDateIso()}.json`,
       filters: [{ name: 'JSON', extensions: ['json'] }],
@@ -1191,7 +1192,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
 
   ipcMain.handle(IPC.BACKUP_IMPORT, async (_e, mode: 'merge' | 'replace') => {
     const win = getMainWindow();
-    const result = await dialog.showOpenDialog(win!, {
+    const result = await openDialog(win!, {
       title: 'Import danych',
       defaultPath: getBackupsDir(),
       filters: [{ name: 'JSON', extensions: ['json'] }],
@@ -1241,7 +1242,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
       },
     ) => {
       const win = getMainWindow();
-      const result = await dialog.showSaveDialog(win!, {
+      const result = await saveDialog(win!, {
         title: args.title ?? 'Eksport',
         defaultPath: args.defaultName,
         filters: args.filters ?? [{ name: 'Text', extensions: ['txt'] }],
@@ -1259,7 +1260,7 @@ export function registerIpcHandlers(db: Database, getMainWindow: () => BrowserWi
       args: { title?: string; filters?: { name: string; extensions: string[] }[] },
     ) => {
       const win = getMainWindow();
-      const result = await dialog.showOpenDialog(win!, {
+      const result = await openDialog(win!, {
         title: args?.title ?? 'Import',
         filters: args?.filters ?? [{ name: 'Text', extensions: ['txt'] }],
         properties: ['openFile'],

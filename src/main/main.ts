@@ -184,7 +184,6 @@ function ensureAutoLaunch(): void {
     state.set('autoLaunchConfigured', true);
     app.setLoginItemSettings({
       openAtLogin: true,
-      openAsHidden: false,
       ...(process.platform === 'win32' ? { path: process.execPath, args: [] } : {}),
     });
   } catch (err) {

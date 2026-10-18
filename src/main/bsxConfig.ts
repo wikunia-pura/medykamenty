@@ -28,11 +28,14 @@ export function isPasswordStored(): boolean {
   }
 }
 
-export function setPassword(password: string): void {
-  if (!safeStorage.isEncryptionAvailable()) {
+// The async safeStorage API uses the same key stores as the synchronous one it
+// replaces (removed in Electron 46), so a password saved by an older build
+// still decrypts.
+export async function setPassword(password: string): Promise<void> {
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) {
     throw new Error('safeStorage encryption is not available on this platform');
   }
-  const encrypted = safeStorage.encryptString(password);
+  const encrypted = await safeStorage.encryptStringAsync(password);
   fs.writeFileSync(passwordFile(), encrypted, { mode: 0o600 });
 }
 
@@ -45,14 +48,21 @@ export function clearPassword(): void {
   }
 }
 
-export function getPassword(): string | undefined {
+export async function getPassword(): Promise<string | undefined> {
   if (!isPasswordStored()) return undefined;
-  if (!safeStorage.isEncryptionAvailable()) {
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) {
     log.warn('[bsx] password file present but safeStorage is unavailable');
     return undefined;
   }
   const blob = fs.readFileSync(passwordFile());
-  return safeStorage.decryptString(blob);
+  const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(blob);
+  if (shouldReEncrypt) {
+    // The key was rotated; store the password under the current one.
+    await setPassword(result).catch((err) =>
+      log.warn('[bsx] re-encrypting the password failed:', err),
+    );
+  }
+  return result;
 }
 
 export interface ResolvedBsxConfig {
@@ -63,11 +73,11 @@ export interface ResolvedBsxConfig {
   componentIdstock: number;
 }
 
-export function resolveBsxConfig(db: Database): ResolvedBsxConfig {
+export async function resolveBsxConfig(db: Database): Promise<ResolvedBsxConfig> {
   const settings = db.getSettings().bsx ?? {};
   const cloudKey = settings.cloudKey?.trim();
   const username = settings.username?.trim();
-  const password = getPassword();
+  const password = await getPassword();
   if (!cloudKey) throw new Error('BSX cloud key is not configured');
   if (!username) throw new Error('BSX username is not configured');
   if (!password) throw new Error('BSX password is not stored');

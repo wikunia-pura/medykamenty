@@ -429,6 +429,9 @@ export interface ElectronAPI {
   getZoomFactor(): number;
   setZoomFactor(factor: number): void;
 
+  // Files
+  getPathForFile(file: File): string;
+
   // Auth (Supabase)
   authSignIn(
     email: string,

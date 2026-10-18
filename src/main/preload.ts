@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, IpcRendererEvent, webFrame } from 'electron';
+import { contextBridge, ipcRenderer, IpcRendererEvent, webFrame, webUtils } from 'electron';
 
 // Channel constants are duplicated here because preload runs in a sandboxed
 // environment that cannot resolve the shared module reliably across all
@@ -491,6 +491,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Zoom (in-renderer only — uses webFrame, no IPC needed)
   getZoomFactor: () => webFrame.getZoomFactor(),
   setZoomFactor: (factor: number) => webFrame.setZoomFactor(factor),
+
+  // Local path of a dropped / picked file. `File.path` is gone since Electron 32;
+  // an empty string means the file has no path on disk.
+  getPathForFile: (file: File) => webUtils.getPathForFile(file),
 
   // Auth (Supabase)
   authSignIn: (email: string, password: string) =>

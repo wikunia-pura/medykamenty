@@ -9,7 +9,6 @@ on:
 jobs:
   release:
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.os == 'windows-latest' }}
 
     strategy:
       fail-fast: false
@@ -23,10 +22,14 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: 20
+          # Electron 44 ships Node 24 (and its npm package needs >= 22.12).
+          node-version: 24
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Type-check
+        run: npm run type-check
 
       # NOTE: no AI key is baked into the build. Releases are publicly
       # downloadable, so a bundled key could be extracted by anyone. The app
@@ -87,7 +90,13 @@ jobs:
         with:
           name: windows-installer
           path: release-assets
-        continue-on-error: true
+
+      # Both platforms or no release: a release without the .exe and latest.yml
+      # leaves every Windows install on the old version without a word.
+      - name: Check release assets
+        run: |
+          for f in latest.yml latest-mac.yml; do test -f "release-assets/$f" || { echo "missing $f"; exit 1; }; done
+          ls release-assets/*.exe release-assets/*.dmg
 
       - name: Create Release
         uses: softprops/action-gh-release@v1

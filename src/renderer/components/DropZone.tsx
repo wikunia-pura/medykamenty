@@ -32,9 +32,10 @@ const DropZone: React.FC<Props> = ({
     if (!fileList) return;
     const next: { name: string; path: string }[] = [];
     for (let i = 0; i < fileList.length; i++) {
-      const f = fileList[i] as File & { path?: string };
-      if (!f.path) continue;
-      next.push({ name: f.name, path: f.path });
+      const f = fileList[i];
+      const path = window.electronAPI.getPathForFile(f);
+      if (!path) continue;
+      next.push({ name: f.name, path });
     }
     if (next.length > 0) onFilesSelected(next);
   };
