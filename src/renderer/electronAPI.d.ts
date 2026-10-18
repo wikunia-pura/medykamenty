@@ -5,7 +5,6 @@ import type {
   Product,
   StockSnapshot,
   StockRow,
-  StockConflict,
   StockConflictResolution,
   StockSyncResult,
   ProductionPlan,
@@ -41,7 +40,6 @@ import type {
   Order,
   WorkflowTemplate,
   TaskInstance,
-  TaskTemplate,
   PriceChangeSource,
 } from '../shared/types';
 

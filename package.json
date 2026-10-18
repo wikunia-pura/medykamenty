@@ -15,12 +15,14 @@
     "package:mac": "npm run clean && npm run build && electron-builder --mac --publish never",
     "publish:win": "npm run clean && npm run build && electron-builder --win --publish always",
     "publish:mac": "npm run clean && npm run build && electron-builder --mac --publish always",
-    "lint": "eslint src --ext .ts,.tsx",
-    "lint:fix": "eslint src --ext .ts,.tsx --fix",
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\"",
     "type-check": "tsc --noEmit -p tsconfig.main.json && tsc --noEmit -p tsconfig.renderer.json",
-    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true});require('fs').rmSync('release',{recursive:true,force:true})\""
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true});require('fs').rmSync('release',{recursive:true,force:true})\"",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "build": {
     "appId": "com.cutis.app",
@@ -122,6 +124,7 @@
     "ws": "^8.18.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^24.19.2",
     "@types/react": "^18.2.48",
@@ -132,10 +135,17 @@
     "cross-env": "^10.1.0",
     "electron": "^44.9.0",
     "electron-builder": "^26.15.3",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.13.0",
+    "prettier": "^3.9.10",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "typescript": "^5.3.3",
+    "typescript-eslint": "^8.71.2",
     "vite": "^7.3.7",
+    "vitest": "^5.0.5",
     "wait-on": "^7.2.0"
   },
   "overrides": {

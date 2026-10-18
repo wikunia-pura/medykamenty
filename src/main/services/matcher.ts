@@ -18,7 +18,7 @@ export interface MatchResult {
 // soft hyphen) before trim/lowercase/whitespace-collapse so two names that
 // look identical can't have different bytes. Kept in sync with the recipe
 // importer's `normalize` so both flows match the same way.
-const INVISIBLE_CHARS = /[​-‍⁠﻿­]/gu;
+const INVISIBLE_CHARS = /[\u200B-\u200D\u2060\uFEFF\u00AD]/gu;
 
 function normalize(s: string): string {
   return s

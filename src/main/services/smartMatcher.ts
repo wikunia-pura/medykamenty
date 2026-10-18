@@ -67,7 +67,7 @@ const PUNCT = /[.,;:!?_\-/\\+*'"`]/g;
 // Invisible characters that can sneak in via copy-paste (ZWSP, ZWNJ, ZWJ,
 // word joiner, BOM, soft hyphen). Stripped up front so they don't survive
 // into tokens or break equality on aggressively normalized strings.
-const INVISIBLE_CHARS = /[​-‍⁠﻿­]/gu;
+const INVISIBLE_CHARS = /[\u200B-\u200D\u2060\uFEFF\u00AD]/gu;
 
 // Identity key: used for the importers' smart-key lookups AND to store / look
 // up aliases (alias_normalized). Numbers and units are IDENTITY for

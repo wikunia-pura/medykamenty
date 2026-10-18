@@ -52,7 +52,6 @@ const BackupNotifier: React.FC = () => {
       offStarted();
       offFailed();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t]);
 
   useEffect(() => {

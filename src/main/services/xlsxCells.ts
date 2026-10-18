@@ -64,7 +64,7 @@ export function asString(v: unknown): string | undefined {
 // Text after the number is ignored ("100 ml" → 100, "5%" → 5), matching the
 // parseFloat behaviour the importers were written against.
 function parseNumberText(raw: string): number | undefined {
-  const s = raw.replace(/[\s   ]/g, '');
+  const s = raw.replace(/[\s\u00A0\u2007\u202F]/g, '');
   const m = /^[-+]?[\d.,]*\d/.exec(s);
   if (!m) return undefined;
   let num = m[0];

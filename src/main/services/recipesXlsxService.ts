@@ -145,7 +145,7 @@ const RECIPE_WASTE_MARGIN = 1.05;
 // BOM U+FEFF, soft hyphen U+00AD) before the usual trim/lowercase/whitespace-
 // collapse. Otherwise two names that look identical can have different bytes
 // and fail exact match. NBSP is already handled by `\s+` later in the chain.
-const INVISIBLE_CHARS = /[​-‍⁠﻿­]/gu;
+const INVISIBLE_CHARS = /[\u200B-\u200D\u2060\uFEFF\u00AD]/gu;
 
 function normalize(s: string): string {
   return s

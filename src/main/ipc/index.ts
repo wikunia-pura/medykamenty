@@ -6,7 +6,6 @@ import Database from '../database';
 import log from '../utils/logger';
 import { IPC } from '../../shared/ipcChannels';
 import type {
-  StoreSchema,
   StockKind,
   Lang,
   RawMaterialsImportMode,

@@ -1,5 +1,6 @@
 import { app, BrowserWindow } from 'electron';
 import { autoUpdater } from 'electron-updater';
+import fs from 'fs';
 import path from 'path';
 import Store from 'electron-store';
 import log from './utils/logger';
@@ -27,13 +28,7 @@ function resolveIconPath(): string | undefined {
         path.join(__dirname, '..', '..', '..', 'resources', 'icon.icns'),
         path.join(__dirname, '..', '..', '..', 'resources', 'icon.ico'),
       ];
-  return candidates.find((p) => {
-    try {
-      return require('fs').existsSync(p);
-    } catch {
-      return false;
-    }
-  });
+  return candidates.find((p) => fs.existsSync(p));
 }
 
 // Exit-time backup. Closing the window (or quitting) is intercepted exactly

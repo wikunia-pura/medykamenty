@@ -18,6 +18,7 @@ const BASE_URL = 'https://api.bsxonline.pl/api';
 
 // Strip ASCII control chars except \t (0x09), \n (0x0a) and \r (0x0d) which
 // JSON would normally escape. BSX sends raw \r\n inside ppermdata.
+// eslint-disable-next-line no-control-regex -- matching control chars is the point
 const CTRL_RE = /[\x00-\x08\x0b\x0c\x0e-\x1f]/g;
 
 export interface BsxStockRow {
