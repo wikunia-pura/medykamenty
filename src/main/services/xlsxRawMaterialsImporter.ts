@@ -328,7 +328,8 @@ export async function importRawMaterialsXlsx(
   // and bracket characters dropped, digit/letter boundaries split) to the
   // catalog entries that hit it. Used as a fallback when exact normalizeKey
   // lookup misses but the names differ only in formatting — e.g. "Kwas
-  // mlekowy 80%" vs "kwas mlekowy (80 %)". Bracket CONTENTS count, so
+  // mlekowy 80%" vs "kwas mlekowy (80%)" (a space before "%" still counts).
+  // Bracket CONTENTS count, so
   // "Allantoina" no longer silently lands on "Allantoina (BASF)" (that pair
   // gets the "Możliwy duplikat" warning on create instead). A smart-key collision
   // (>1 entries) means we don't know which to target, so we leave the lookup

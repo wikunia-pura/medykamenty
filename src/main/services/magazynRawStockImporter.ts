@@ -194,10 +194,31 @@ export async function analyzeRawStock(filePath: string, db: Database): Promise<R
   const aggUnmatched = new Map<string, Agg>();
   const ambiguousNames = new Set<string>();
 
+  // The sheet can carry a second table under the stock list ("Masy na
+  // saszetki": bulk masses, not raw materials), separated by an empty row.
+  // Stop at the first empty row after the data, and say what was left out
+  // rather than dropping it silently.
+  let seenData = false;
   for (let i = layout.headerRow + 1; i <= ws.rowCount; i++) {
     const r = ws.getRow(i);
+    if (!r.hasValues) {
+      if (!seenData) continue;
+      let last = 0;
+      for (let j = i + 1; j <= ws.rowCount; j++) if (ws.getRow(j).hasValues) last = j;
+      if (last > 0) {
+        const first = Array.from({ length: last - i }, (_, k) => i + 1 + k).find((j) =>
+          ws.getRow(j).hasValues,
+        )!;
+        const label = asString(ws.getRow(first).getCell(layout.nameCol).value) ?? '';
+        warnings.push(
+          `Wiersze ${first}–${last} (pod pustym wierszem ${i}${label ? `, od „${label}"` : ''}) pominięto — to osobna tabela, nie stan surowców.`,
+        );
+      }
+      break;
+    }
     const name = asString(r.getCell(layout.nameCol).value);
     if (!name) continue;
+    seenData = true;
 
     // A date cell that holds something other than a date ("?", a remark) is
     // imported as "no date" — but reported, never dropped silently.

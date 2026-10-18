@@ -127,9 +127,10 @@ describe('normalize (identity key) / bracketlessKey', () => {
   it.todo(
     'normalize should fold "ł" like variantTokens does — today "Dozownik biały" and "Dozownik bialy" get different keys',
   );
-  it.todo(
-    'normalize should equate "Kwas mlekowy 80%" and "kwas mlekowy (80 %)" as xlsxRawMaterialsImporter.ts:331 claims — today "%" keeps them apart',
-  );
+  it('equates names that differ only in brackets and case, not in a space before "%"', () => {
+    expect(normalize('Kwas mlekowy 80%')).toBe(normalize('kwas mlekowy (80%)'));
+    expect(normalize('Kwas mlekowy 80%')).not.toBe(normalize('kwas mlekowy (80 %)'));
+  });
 });
 
 describe('inferComponentType', () => {

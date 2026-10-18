@@ -47,7 +47,7 @@ import {
   bracketlessKey,
   findLikelyDuplicate,
 } from './smartMatcher';
-import { asString, cleanCell } from './xlsxCells';
+import { asNumber, asString, cleanCell } from './xlsxCells';
 
 interface ColumnMap {
   name: number;
@@ -70,13 +70,14 @@ interface ColumnMap {
 // Parse an "Ilość" cell into a numeric MOQ. Handles a leading "od " (minimum)
 // prefix and stray thousands separators. Returns undefined for ranges or other
 // non-numeric values (kept as a note by the caller).
-function parseQuantity(raw: string | undefined): number | undefined {
+export function parseQuantity(raw: string | undefined): number | undefined {
   if (!raw) return undefined;
-  const cleaned = raw.replace(/^\s*od\s+/i, '').replace(/\s/g, '').replace(',', '.');
   // A range like "1000-2000" is ambiguous as a single MOQ — leave it as text.
   if (/\d[\s,.\d]*-\s*\d/.test(raw)) return undefined;
-  const n = parseFloat(cleaned);
-  return Number.isFinite(n) && n > 0 ? n : undefined;
+  // The shared cell parser reads Polish formats ("1.000,00", "1 000") that a
+  // plain parseFloat cut short at the first dot.
+  const n = asNumber(raw.replace(/^\s*od\s+/i, ''));
+  return n !== undefined && Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
 // Best-effort parse of free-text lead time ("6-8 tygodni", "2 tygodnie",

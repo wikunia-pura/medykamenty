@@ -21,7 +21,10 @@ import { analyzeMagazynStock } from '../src/main/services/magazynStockImporter';
 import { analyzeRawStock } from '../src/main/services/magazynRawStockImporter';
 import { parseRecipesXlsxWithWarnings } from '../src/main/services/recipesXlsxService';
 import { importRawMaterialsXlsx } from '../src/main/services/xlsxRawMaterialsImporter';
-import { importComponentsXlsx } from '../src/main/services/xlsxComponentsImporter';
+import {
+  importComponentsXlsx,
+  parseQuantity,
+} from '../src/main/services/xlsxComponentsImporter';
 
 const td = (file: string) => path.join(__dirname, '..', 'test_data', file);
 
@@ -196,7 +199,6 @@ describe('analyzeRawStock (warehouse workbook, "Stan surowców")', () => {
     expect(apiscalp.sumMismatch).toBe(false);
     expect(apiscalp.manualConflict).toBe(true); // manual 10 vs file 16.5
 
-    // No exact count: the "Masy na saszetki" sub-table is read too (see todo below).
     const names = res.unmatched.map((u) => u.name);
     expect(names).toContain('Alpha Bisabolol');
     expect(names).toContain('Wodorotlenek sodu 50%');
@@ -229,9 +231,17 @@ describe('analyzeRawStock (warehouse workbook, "Stan surowców")', () => {
     ).rejects.toThrow(/Stan surowców/);
   });
 
-  it.todo(
-    'should stop at the blank row before the "Masy na saszetki" sub-table — today its header and bulk rows (KREM R, …) come back as raw-material candidates',
-  );
+  it('stops at the blank row before the "Masy na saszetki" sub-table and reports it', async () => {
+    const res = await analyzeRawStock(td('Magazyn.xlsx'), fakeDb().db);
+    const names = res.unmatched.map((u) => u.name);
+    for (const bulk of ['Masy na saszetki', 'SERUM LIPIDOWE R', 'KREM R', 'SZAMPON T']) {
+      expect(names).not.toContain(bulk);
+    }
+    expect(res.warnings ?? []).toContainEqual(
+      expect.stringContaining('Wiersze 65–70 (pod pustym wierszem 64, od „Masy na saszetki")'),
+    );
+    expect(res.warnings ?? []).not.toContainEqual(expect.stringContaining('Wiersz 65,'));
+  });
 
   describe('date cells (generated workbook)', () => {
     let dir: string;
@@ -457,7 +467,11 @@ describe('importComponentsXlsx ("Plik z komponentami[2].xlsx", empty catalog)', 
     }
   });
 
-  it.todo(
-    'parseQuantity should read "1.000,00" as 1000 (shared asNumber) — today its own parseFloat gives 1',
-  );
+  it('reads MOQ cells in Polish number formats', () => {
+    expect(parseQuantity('1.000,00')).toBe(1000);
+    expect(parseQuantity('1 000')).toBe(1000);
+    expect(parseQuantity('od 5000 szt.')).toBe(5000);
+    expect(parseQuantity('1000-2000')).toBeUndefined();
+    expect(parseQuantity('-')).toBeUndefined();
+  });
 });
