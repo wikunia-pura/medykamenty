@@ -140,6 +140,36 @@ function rebuild<T extends { id: string }>(row: { id: string; data: Record<strin
   return { ...row.data, id: row.id } as T;
 }
 
+// ===== Catalog kinds =====
+// Raw materials and components share one write path; what differs per kind
+// lives here. Only raw materials carry expiry batches.
+
+type CatalogItem<K extends StockKind> = K extends 'raw' ? RawMaterial : PackagingComponent;
+
+const CATALOG = {
+  raw: {
+    table: 'raw_materials',
+    label: 'RawMaterial',
+    hasBatches: true,
+  },
+  component: {
+    table: 'components',
+    label: 'Component',
+    hasBatches: false,
+  },
+} as const;
+
+function rebuildCatalogItem<K extends StockKind>(
+  kind: K,
+  row: { id: string; data: Record<string, unknown> },
+): CatalogItem<K> {
+  const item = rebuild<CatalogItem<K>>(row);
+  // Components stored in an older shape are upgraded on read.
+  return (
+    kind === 'component' ? normalizeComponentSchema(item as PackagingComponent) : item
+  ) as CatalogItem<K>;
+}
+
 // ===== Price history =====
 // Every price-carrying catalog entity (raw material, component) keeps its last
 // PRICE_HISTORY_LIMIT price changes. Recorded here, in the single write path
@@ -432,78 +462,95 @@ export default class Database {
     return { ok: true };
   }
 
-  // ============================ Raw materials ============================
+  // ======================= Raw materials & components =======================
+  // One implementation per operation, parameterised by kind (see CATALOG);
+  // the named methods below are the API the rest of the app calls.
 
-  async listRawMaterials(): Promise<RawMaterial[]> {
-    const rows = await selectAll('raw_materials', 'listRawMaterials');
-    return rows.map(r => rebuild<RawMaterial>(r)).sort((a, b) => a.name.localeCompare(b.name));
+  private async listCatalog<K extends StockKind>(kind: K): Promise<CatalogItem<K>[]> {
+    const rows = await selectAll(CATALOG[kind].table, `list ${CATALOG[kind].table}`);
+    return rows
+      .map(r => rebuildCatalogItem(kind, r))
+      .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  async getRawMaterial(id: string): Promise<RawMaterial | undefined> {
+  private async getCatalogItem<K extends StockKind>(
+    kind: K,
+    id: string,
+  ): Promise<CatalogItem<K> | undefined> {
+    const { table, label } = CATALOG[kind];
     const { data, error } = await getSupabase()
-      .from('raw_materials')
+      .from(table)
       .select('id, data')
       .eq('id', id)
       .maybeSingle();
-    if (error) throw new Error(`getRawMaterial: ${error.message}`);
-    return data ? rebuild<RawMaterial>(data) : undefined;
+    if (error) throw new Error(`get${label}: ${error.message}`);
+    return data ? rebuildCatalogItem(kind, data) : undefined;
   }
 
-  async createRawMaterial(
-    input: Omit<RawMaterial, 'id' | 'createdAt' | 'updatedAt'>,
-  ): Promise<RawMaterial> {
+  private async createCatalogItem<K extends StockKind>(
+    kind: K,
+    input: Omit<CatalogItem<K>, 'id' | 'createdAt' | 'updatedAt'>,
+  ): Promise<CatalogItem<K>> {
+    const { table, label } = CATALOG[kind];
     const now = nowIso();
-    const rm: RawMaterial = {
+    const item = {
       ...input,
       ...(input.stockSource === 'manual' ? { stockUpdatedAt: now } : {}),
       priceHistory: initialPriceHistory(input, now),
       id: newId(),
       createdAt: now,
       updatedAt: now,
-    };
-    const { rest } = splitId(rm);
+    } as CatalogItem<K>;
+    const { rest } = splitId(item);
     const { error } = await getSupabase()
-      .from('raw_materials')
-      .insert({ id: rm.id, data: rest, updated_at: now });
-    if (error) throw new Error(`createRawMaterial: ${error.message}`);
-    return rm;
+      .from(table)
+      .insert({ id: item.id, data: rest, updated_at: now });
+    if (error) throw new Error(`create${label}: ${error.message}`);
+    return item;
   }
 
-  async updateRawMaterial(
+  private async updateCatalogItem<K extends StockKind>(
+    kind: K,
     id: string,
-    patch: Partial<Omit<RawMaterial, 'id' | 'createdAt'>>,
+    patch: Partial<Omit<CatalogItem<K>, 'id' | 'createdAt'>>,
     opts?: { priceSource?: PriceChangeSource },
-  ): Promise<RawMaterial> {
-    const existing = await this.getRawMaterial(id);
-    if (!existing) throw new Error(`RawMaterial ${id} not found`);
+  ): Promise<CatalogItem<K>> {
+    const { table, label, hasBatches } = CATALOG[kind];
+    const existing = await this.getCatalogItem(kind, id);
+    if (!existing) throw new Error(`${label} ${id} not found`);
     const at = nowIso();
     const priceHistory = recordPriceChange(existing, patch, at, opts?.priceSource ?? 'manual');
-    const updated: RawMaterial = {
+    const updated = {
       ...existing,
       ...patch,
       ...(priceHistory ? { priceHistory } : {}),
       // A flat stock value replaces the expiry-batch breakdown: the
       // calculators read the batch sum whenever batches exist, so leaving the
       // old batches would silently keep the old stock.
-      ...('stockQty' in patch && !('stockBatches' in patch) ? { stockBatches: [] } : {}),
+      ...(hasBatches && 'stockQty' in patch && !('stockBatches' in patch)
+        ? { stockBatches: [] }
+        : {}),
       // Stock edited by hand (flat value or batches) is dated here, in one
       // place, rather than with whatever clock the caller used.
       ...(patch.stockSource === 'manual' ? { stockUpdatedAt: at } : {}),
       id,
       updatedAt: at,
-    };
+    } as CatalogItem<K>;
     const { rest } = splitId(updated);
     const { error } = await getSupabase()
-      .from('raw_materials')
+      .from(table)
       .update({ data: rest, updated_at: updated.updatedAt })
       .eq('id', id);
-    if (error) throw new Error(`updateRawMaterial: ${error.message}`);
+    if (error) throw new Error(`update${label}: ${error.message}`);
     return updated;
   }
 
-  async duplicateRawMaterial(id: string): Promise<RawMaterial> {
-    const original = await this.getRawMaterial(id);
-    if (!original) throw new Error(`RawMaterial ${id} not found`);
+  private async duplicateCatalogItem<K extends StockKind>(
+    kind: K,
+    id: string,
+  ): Promise<CatalogItem<K>> {
+    const original = await this.getCatalogItem(kind, id);
+    if (!original) throw new Error(`${CATALOG[kind].label} ${id} not found`);
     // A copy is a new catalog entry: it doesn't inherit the original's MP
     // Firma symbol (two items with one symbol make every later import of it
     // ambiguous), its warehouse stock or its price timeline.
@@ -519,13 +566,93 @@ export default class Database {
       priceHistory: _ph,
       ...rest
     } = original;
-    return this.createRawMaterial({
+    return this.createCatalogItem(kind, {
       ...rest,
       ...('stockBatches' in original ? { stockBatches: [] } : {}),
       name: `${original.name} (kopia)`,
-    });
+    } as Omit<CatalogItem<K>, 'id' | 'createdAt' | 'updatedAt'>);
   }
 
+  private async setCatalogLastPrice(
+    kind: StockKind,
+    id: string,
+    price: number,
+    currency?: string,
+  ): Promise<void> {
+    const existing = await this.getCatalogItem(kind, id);
+    if (!existing) return;
+    await this.updateByKind(
+      kind,
+      id,
+      { lastPurchasePriceNet: price, currency: currency ?? existing.currency },
+      { priceSource: 'import' },
+    );
+  }
+
+  // Goes through the public update methods, which hold the per-row lock
+  // (ROW_LOCKED_METHODS); updateCatalogItem itself is the unlocked body.
+  private updateByKind<K extends StockKind>(
+    kind: K,
+    id: string,
+    patch: Partial<Omit<CatalogItem<K>, 'id' | 'createdAt'>>,
+    opts?: { priceSource?: PriceChangeSource },
+  ): Promise<CatalogItem<K>> {
+    return (
+      kind === 'raw'
+        ? this.updateRawMaterial(id, patch as Partial<RawMaterial>, opts)
+        : this.updateComponent(id, patch as Partial<PackagingComponent>, opts)
+    ) as Promise<CatalogItem<K>>;
+  }
+
+  listRawMaterials(): Promise<RawMaterial[]> {
+    return this.listCatalog('raw');
+  }
+  getRawMaterial(id: string): Promise<RawMaterial | undefined> {
+    return this.getCatalogItem('raw', id);
+  }
+  createRawMaterial(input: Omit<RawMaterial, 'id' | 'createdAt' | 'updatedAt'>): Promise<RawMaterial> {
+    return this.createCatalogItem('raw', input);
+  }
+  updateRawMaterial(
+    id: string,
+    patch: Partial<Omit<RawMaterial, 'id' | 'createdAt'>>,
+    opts?: { priceSource?: PriceChangeSource },
+  ): Promise<RawMaterial> {
+    return this.updateCatalogItem('raw', id, patch, opts);
+  }
+  duplicateRawMaterial(id: string): Promise<RawMaterial> {
+    return this.duplicateCatalogItem('raw', id);
+  }
+  setRawMaterialLastPrice(id: string, price: number, currency?: string): Promise<void> {
+    return this.setCatalogLastPrice('raw', id, price, currency);
+  }
+
+  listComponents(): Promise<PackagingComponent[]> {
+    return this.listCatalog('component');
+  }
+  getComponent(id: string): Promise<PackagingComponent | undefined> {
+    return this.getCatalogItem('component', id);
+  }
+  createComponent(
+    input: Omit<PackagingComponent, 'id' | 'createdAt' | 'updatedAt'>,
+  ): Promise<PackagingComponent> {
+    return this.createCatalogItem('component', input);
+  }
+  updateComponent(
+    id: string,
+    patch: Partial<Omit<PackagingComponent, 'id' | 'createdAt'>>,
+    opts?: { priceSource?: PriceChangeSource },
+  ): Promise<PackagingComponent> {
+    return this.updateCatalogItem('component', id, patch, opts);
+  }
+  duplicateComponent(id: string): Promise<PackagingComponent> {
+    return this.duplicateCatalogItem('component', id);
+  }
+  setComponentLastPrice(id: string, price: number, currency?: string): Promise<void> {
+    return this.setCatalogLastPrice('component', id, price, currency);
+  }
+
+  // Deleting differs per kind: different things can depend on each.
   async deleteRawMaterial(id: string): Promise<{ ok: boolean; blockedBy?: string[] }> {
     const blockedBy: string[] = [];
     const products = await this.listProducts();
@@ -536,104 +663,6 @@ export default class Database {
     const { error } = await getSupabase().from('raw_materials').delete().eq('id', id);
     if (error) throw new Error(`deleteRawMaterial: ${error.message}`);
     return { ok: true };
-  }
-
-  async setRawMaterialLastPrice(id: string, price: number, currency?: string): Promise<void> {
-    const existing = await this.getRawMaterial(id);
-    if (!existing) return;
-    await this.updateRawMaterial(
-      id,
-      { lastPurchasePriceNet: price, currency: currency ?? existing.currency },
-      { priceSource: 'import' },
-    );
-  }
-
-  // ============================== Components ==============================
-
-  async listComponents(): Promise<PackagingComponent[]> {
-    const rows = await selectAll('components', 'listComponents');
-    return rows
-      .map(r => normalizeComponentSchema(rebuild<PackagingComponent>(r)))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }
-
-  async getComponent(id: string): Promise<PackagingComponent | undefined> {
-    const { data, error } = await getSupabase()
-      .from('components')
-      .select('id, data')
-      .eq('id', id)
-      .maybeSingle();
-    if (error) throw new Error(`getComponent: ${error.message}`);
-    return data ? normalizeComponentSchema(rebuild<PackagingComponent>(data)) : undefined;
-  }
-
-  async createComponent(
-    input: Omit<PackagingComponent, 'id' | 'createdAt' | 'updatedAt'>,
-  ): Promise<PackagingComponent> {
-    const now = nowIso();
-    const c: PackagingComponent = {
-      ...input,
-      priceHistory: initialPriceHistory(input, now),
-      id: newId(),
-      createdAt: now,
-      updatedAt: now,
-    };
-    const { rest } = splitId(c);
-    const { error } = await getSupabase()
-      .from('components')
-      .insert({ id: c.id, data: rest, updated_at: now });
-    if (error) throw new Error(`createComponent: ${error.message}`);
-    return c;
-  }
-
-  async updateComponent(
-    id: string,
-    patch: Partial<Omit<PackagingComponent, 'id' | 'createdAt'>>,
-    opts?: { priceSource?: PriceChangeSource },
-  ): Promise<PackagingComponent> {
-    const existing = await this.getComponent(id);
-    if (!existing) throw new Error(`Component ${id} not found`);
-    const at = nowIso();
-    const priceHistory = recordPriceChange(existing, patch, at, opts?.priceSource ?? 'manual');
-    const updated: PackagingComponent = {
-      ...existing,
-      ...patch,
-      ...(priceHistory ? { priceHistory } : {}),
-      id,
-      updatedAt: at,
-    };
-    const { rest } = splitId(updated);
-    const { error } = await getSupabase()
-      .from('components')
-      .update({ data: rest, updated_at: updated.updatedAt })
-      .eq('id', id);
-    if (error) throw new Error(`updateComponent: ${error.message}`);
-    return updated;
-  }
-
-  async duplicateComponent(id: string): Promise<PackagingComponent> {
-    const original = await this.getComponent(id);
-    if (!original) throw new Error(`Component ${id} not found`);
-    // A copy is a new catalog entry: it doesn't inherit the original's MP
-    // Firma symbol (two items with one symbol make every later import of it
-    // ambiguous), its warehouse stock or its price timeline.
-    const {
-      id: _id,
-      createdAt: _ca,
-      updatedAt: _ua,
-      mpFirmaSymbol: _sym,
-      stockQty: _qty,
-      stockSource: _src,
-      stockSourceFile: _file,
-      stockUpdatedAt: _at,
-      priceHistory: _ph,
-      ...rest
-    } = original;
-    return this.createComponent({
-      ...rest,
-      ...('stockBatches' in original ? { stockBatches: [] } : {}),
-      name: `${original.name} (kopia)`,
-    });
   }
 
   async deleteComponent(id: string): Promise<{ ok: boolean; blockedBy?: string[] }> {
@@ -663,44 +692,37 @@ export default class Database {
     return { ok: true };
   }
 
-  async setComponentLastPrice(id: string, price: number, currency?: string): Promise<void> {
-    const existing = await this.getComponent(id);
-    if (!existing) return;
-    await this.updateComponent(
-      id,
-      { lastPurchasePriceNet: price, currency: currency ?? existing.currency },
-      { priceSource: 'import' },
-    );
-  }
-
   // ============================ Catalog stock ============================
   // Current warehouse stock lives on the catalog entry (raw_materials /
   // components), maintained by stock imports (source 'import') and manual
   // edits (source 'manual'). See services/stockReconciler.ts for how imports
   // apply non-conflicting values and surface conflicts on manually-edited items.
 
-  async setRawMaterialStock(
+  setRawMaterialStock(
     id: string,
     opts: { qty: number; source: StockSource; sourceFile?: string },
   ): Promise<RawMaterial> {
-    return this.updateRawMaterial(id, {
-      stockQty: opts.qty,
-      stockSource: opts.source,
-      stockSourceFile: opts.sourceFile,
-      stockUpdatedAt: nowIso(),
-    });
+    return this.setCatalogStock('raw', id, opts);
   }
 
-  async setComponentStock(
+  setComponentStock(
     id: string,
     opts: { qty: number; source: StockSource; sourceFile?: string },
   ): Promise<PackagingComponent> {
-    return this.updateComponent(id, {
+    return this.setCatalogStock('component', id, opts);
+  }
+
+  private setCatalogStock<K extends StockKind>(
+    kind: K,
+    id: string,
+    opts: { qty: number; source: StockSource; sourceFile?: string },
+  ): Promise<CatalogItem<K>> {
+    return this.updateByKind(kind, id, {
       stockQty: opts.qty,
       stockSource: opts.source,
       stockSourceFile: opts.sourceFile,
       stockUpdatedAt: nowIso(),
-    });
+    } as Partial<Omit<CatalogItem<K>, 'id' | 'createdAt'>>);
   }
 
   // Bulk-writes already-prepared catalog entries in a single query — used by
@@ -711,7 +733,7 @@ export default class Database {
     items: (RawMaterial | PackagingComponent)[],
   ): Promise<void> {
     if (items.length === 0) return;
-    const table = kind === 'raw' ? 'raw_materials' : 'components';
+    const { table } = CATALOG[kind];
     const rows = items.map(it => {
       const { rest } = splitId(it);
       return { id: it.id, data: rest, updated_at: it.updatedAt };
@@ -726,9 +748,8 @@ export default class Database {
   // Edits updatedAt so the change is auditable. Returns the number of items
   // touched.
   async setOveragePctForAll(kind: StockKind, pct: number | null): Promise<number> {
-    const table = kind === 'raw' ? 'raw_materials' : 'components';
-    const list =
-      kind === 'raw' ? await this.listRawMaterials() : await this.listComponents();
+    const { table } = CATALOG[kind];
+    const list: (RawMaterial | PackagingComponent)[] = await this.listCatalog(kind);
     if (list.length === 0) return 0;
     const now = nowIso();
     // undefined drops out of the stored JSON → the item inherits the default.
@@ -757,7 +778,7 @@ export default class Database {
     for (const kind of ['raw', 'component'] as const) {
       const ids = new Set(items.filter(i => i.kind === kind).map(i => i.id));
       if (ids.size === 0) continue;
-      const list = kind === 'raw' ? await this.listRawMaterials() : await this.listComponents();
+      const list: (RawMaterial | PackagingComponent)[] = await this.listCatalog(kind);
       const rows = list
         .filter(it => ids.has(it.id))
         .map(it => {
@@ -773,8 +794,7 @@ export default class Database {
           return { id: it.id, data: rest, updated_at: now };
         });
       if (rows.length === 0) continue;
-      const table = kind === 'raw' ? 'raw_materials' : 'components';
-      const { error } = await getSupabase().from(table).upsert(rows);
+      const { error } = await getSupabase().from(CATALOG[kind].table).upsert(rows);
       if (error) throw new Error(`setPreferredSupplier: ${error.message}`);
     }
   }
@@ -786,14 +806,19 @@ export default class Database {
     items: { id?: string; patch: Partial<Omit<RawMaterial, 'id' | 'createdAt'>> }[],
     opts?: { priceSource?: PriceChangeSource },
   ): Promise<RawMaterial[]> {
-    return this.saveMany<RawMaterial>('raw_materials', await this.listRawMaterials(), items, opts);
+    return this.saveMany<RawMaterial>(CATALOG.raw.table, await this.listCatalog('raw'), items, opts);
   }
 
   async saveComponents(
     items: { id?: string; patch: Partial<Omit<PackagingComponent, 'id' | 'createdAt'>> }[],
     opts?: { priceSource?: PriceChangeSource },
   ): Promise<PackagingComponent[]> {
-    return this.saveMany<PackagingComponent>('components', await this.listComponents(), items, opts);
+    return this.saveMany<PackagingComponent>(
+      CATALOG.component.table,
+      await this.listCatalog('component'),
+      items,
+      opts,
+    );
   }
 
   async savePlans(
